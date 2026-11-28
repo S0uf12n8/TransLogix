@@ -22,7 +22,7 @@
         <VBox styleClass="sidebar" prefWidth="258" minWidth="258">
             <HBox styleClass="sidebar-brand" spacing="12" alignment="CENTER_LEFT">
                 <ImageView fitWidth="44" fitHeight="44" preserveRatio="true" smooth="true">
-                    <Image url="@../../images/translogix-logo.jpeg"/>
+                    <Image url="@../../images/translogix-logo.png"/>
                 </ImageView>
                 <VBox spacing="3">
                     <Label text="Translogix" styleClass="brand-title"/>
