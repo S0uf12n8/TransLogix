@@ -96,10 +96,11 @@ public final class AppContext {
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
     // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
+    // Missions read approved leave from CONGE_SERVICE (#90), so it must be built before them.
     private static final VehiculeDao VEHICULE_DAO = new InMemoryVehiculeDao();
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
     private static final MissionService MISSION_SERVICE = new MissionService(new InMemoryMissionDao(), VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
             new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
