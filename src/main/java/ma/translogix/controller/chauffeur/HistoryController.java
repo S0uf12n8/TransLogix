@@ -70,8 +70,9 @@ public class HistoryController {
     /** Missions livrées / facturées / annulées, du plus récent au plus ancien. */
     public void refresh() {
         EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
+        List<Mission> missions = ctx.missions();
         List<HistoryRow> lignes = new ArrayList<>();
-        ctx.missions().stream()
+        missions.stream()
                 .filter(m -> estArchive(m.getStatut()))
                 .sorted(Comparator.comparing(Mission::getDateDebut,
                         Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder())))
@@ -88,9 +89,9 @@ public class HistoryController {
                             statusLabel, statusCls, true));
                 });
         all.setAll(lignes);
-        long done = ctx.missions().stream()
+        long done = missions.stream()
                 .filter(m -> m.getStatut() == StatutMission.LIVREE || m.getStatut() == StatutMission.FACTUREE).count();
-        long cancelled = ctx.missions().stream()
+        long cancelled = missions.stream()
                 .filter(m -> m.getStatut() == StatutMission.ANNULEE).count();
         historyDone.setText(String.valueOf(done));
         historyLate.setText("—"); // retard non calculé par MissionService

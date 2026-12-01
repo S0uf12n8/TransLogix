@@ -55,13 +55,7 @@ public class ProfileController {
         contractText.setText(" " + contrat);
         depotText.setText(" —"); // Employe n'a pas de dépôt de rattachement
 
-        List<DocumentConformite> documents;
-        try {
-            documents = ma.translogix.AppContext.conformiteService().documentsDe(chauffeur.getId());
-        } catch (RuntimeException e) {
-            documents = List.of();
-        }
-        renderDocuments(documents);
+        renderDocuments(ctx.documents());
     }
 
     /** Remplace les quatre lignes statiques par une ligne par document réel (ou une ligne vide). */
