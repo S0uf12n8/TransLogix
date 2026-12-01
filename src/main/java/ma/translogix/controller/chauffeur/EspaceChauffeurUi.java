@@ -39,6 +39,7 @@ import ma.translogix.model.StatutConformite;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.EspaceChauffeurService;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
 
@@ -109,6 +110,8 @@ public final class EspaceChauffeurUi {
     private boolean charge;
     private Employe chauffeur;
     private List<DocumentConformite> documents = List.of();
+    private String erreur;
+    private String erreurDocuments;
     private int notifSeq = 1000;
 
     // Registered page controllers (the shell loads each page once per visit).
@@ -140,6 +143,18 @@ public final class EspaceChauffeurUi {
         return documents;
     }
 
+    /** French message explaining why the driver data could not be loaded, if any. */
+    public String erreur() {
+        assureCharge();
+        return erreur;
+    }
+
+    /** French message explaining why the compliance documents could not be loaded, if any. */
+    public String erreurDocuments() {
+        assureCharge();
+        return erreurDocuments;
+    }
+
     /** Missions of the logged-in driver, straight from the main service. */
     public List<Mission> missions() {
         assureCharge();
@@ -162,11 +177,18 @@ public final class EspaceChauffeurUi {
         }
     }
 
+    private void setErreur(Throwable e) {
+        if (erreur == null) {
+            erreur = MessagesErreur.pourUtilisateur(e);
+        }
+    }
+
     private Employe fetchChauffeur() {
         try {
             return espace().chauffeur();
         } catch (RuntimeException e) {
-            // No linked account yet (e.g. FXML preview): keep the driver space usable.
+            // Unlinked account or database problem: the message is shown in the missions empty state.
+            setErreur(e);
             return null;
         }
     }
@@ -178,7 +200,7 @@ public final class EspaceChauffeurUi {
         try {
             return espace().mesMissions();
         } catch (RuntimeException e) {
-            // No logged-in account yet (e.g. FXML preview): show an empty driver space instead of crashing.
+            setErreur(e);
             return List.of();
         }
     }
@@ -190,6 +212,8 @@ public final class EspaceChauffeurUi {
         try {
             return List.copyOf(ma.translogix.AppContext.conformiteService().documentsDe(chauffeur.getId()));
         } catch (RuntimeException e) {
+            // Shown on the profile screen only: missions may still be perfectly readable.
+            erreurDocuments = MessagesErreur.pourUtilisateur(e);
             return List.of();
         }
     }
@@ -216,14 +240,24 @@ public final class EspaceChauffeurUi {
     public void reload() {
         loadedForUserId = currentUserId();
         charge = true;
+        erreur = null;
+        erreurDocuments = null;
         chauffeur = fetchChauffeur();
         List<Mission> missions = fetchMissions();
         documents = fetchDocuments();
         // Clients and vehicles are read once here, then looked up by id: no query per mission (no N+1).
         clientsParId.clear();
-        ma.translogix.AppContext.clientService().lister().forEach(c -> clientsParId.put(c.getId(), c));
+        try {
+            ma.translogix.AppContext.clientService().lister().forEach(c -> clientsParId.put(c.getId(), c));
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
         vehiculesParId.clear();
-        ma.translogix.AppContext.vehiculeService().lister().forEach(v -> vehiculesParId.put(v.getId(), v));
+        try {
+            ma.translogix.AppContext.vehiculeService().lister().forEach(v -> vehiculesParId.put(v.getId(), v));
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
         Map<String, MissionData> nouveau = new LinkedHashMap<>();
         missionsByRef.clear();
         for (Mission m : missions) {
@@ -389,8 +423,9 @@ public final class EspaceChauffeurUi {
             modalStage.setScene(scene);
             modalStage.setResizable(false);
             modalStage.show();
-        } catch (IOException e) {
-            Dialogues.erreur("Impossible d'ouvrir " + ressource + "\n" + e.getMessage());
+        } catch (IOException | RuntimeException e) {
+            closeModal();
+            Dialogues.erreur("Impossible d'ouvrir " + ressource + "\n" + MessagesErreur.pourUtilisateur(e));
         }
     }
 
