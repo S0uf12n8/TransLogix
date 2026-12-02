@@ -8,6 +8,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import ma.translogix.AppContext;
 import ma.translogix.model.GraviteIncident;
 import ma.translogix.model.Mission;
 import ma.translogix.model.TypeIncident;
@@ -25,7 +26,7 @@ public class IncidentFormulaireController implements DispatcherUi.Formulaire {
     @FXML private DatePicker champDate;
     @FXML private TextField champHeure;
 
-    private final IncidentService service = DispatcherServices.incidents();
+    private final IncidentService service = AppContext.incidentService();
     private Mission mission;
 
     @FXML

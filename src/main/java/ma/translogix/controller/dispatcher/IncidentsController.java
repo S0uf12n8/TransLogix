@@ -38,7 +38,7 @@ public class IncidentsController {
     @FXML private TableColumn<Ligne, String> colDate;
     @FXML private TableColumn<Ligne, Ligne> colStatut;
 
-    private final IncidentService service = DispatcherServices.incidents();
+    private final IncidentService service = AppContext.incidentService();
     private final ObservableList<Ligne> donnees = FXCollections.observableArrayList();
 
     @FXML

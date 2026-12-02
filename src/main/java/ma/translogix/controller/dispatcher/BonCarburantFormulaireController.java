@@ -7,6 +7,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import ma.translogix.AppContext;
 import ma.translogix.model.Mission;
 import ma.translogix.service.BonCarburantService;
 import ma.translogix.util.Formats;
@@ -21,7 +22,7 @@ public class BonCarburantFormulaireController implements DispatcherUi.Formulaire
     @FXML private TextField champMontant;
     @FXML private DatePicker champDate;
 
-    private final BonCarburantService service = DispatcherServices.bons();
+    private final BonCarburantService service = AppContext.bonCarburantService();
     private Mission mission;
 
     @FXML

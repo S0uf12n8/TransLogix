@@ -44,7 +44,7 @@ public class CarburantController {
     @FXML private TableColumn<Ligne, String> colMontant;
     @FXML private TableColumn<Ligne, Ligne> colStatut;
 
-    private final BonCarburantService service = DispatcherServices.bons();
+    private final BonCarburantService service = AppContext.bonCarburantService();
     private final ObservableList<Ligne> donnees = FXCollections.observableArrayList();
 
     @FXML
