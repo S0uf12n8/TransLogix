@@ -202,3 +202,50 @@ CREATE TABLE IF NOT EXISTS missions (
     INDEX idx_missions_chauffeur_date_debut (chauffeur_id, date_debut),
     INDEX idx_missions_statut (statut)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Dispatcher: fuel vouchers and road incidents. Both point to a mission, so they come after missions.
+CREATE TABLE IF NOT EXISTS bons_carburant (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    reference     VARCHAR(40)   NOT NULL,
+    mission_id    BIGINT        NOT NULL,
+    vehicule_id   BIGINT        NOT NULL,
+    chauffeur_id  BIGINT        NOT NULL,
+    station       VARCHAR(120)  NOT NULL,
+    litres        DECIMAL(10,2) NOT NULL,
+    montant       DECIMAL(12,2) NOT NULL,
+    date_bon      DATE          NOT NULL,
+    statut        VARCHAR(20)   NOT NULL DEFAULT 'VALIDE',
+    CONSTRAINT pk_bons_carburant PRIMARY KEY (id),
+    CONSTRAINT uk_bons_carburant_reference UNIQUE (reference),
+    CONSTRAINT ck_bons_carburant_statut CHECK (statut IN ('VALIDE', 'EN_ATTENTE_RECU')),
+    CONSTRAINT ck_bons_carburant_litres CHECK (litres > 0),
+    CONSTRAINT ck_bons_carburant_montant CHECK (montant > 0),
+    CONSTRAINT fk_bons_carburant_mission_id FOREIGN KEY (mission_id) REFERENCES missions (id),
+    CONSTRAINT fk_bons_carburant_vehicule_id FOREIGN KEY (vehicule_id) REFERENCES vehicules (id),
+    CONSTRAINT fk_bons_carburant_chauffeur_id FOREIGN KEY (chauffeur_id) REFERENCES employes (id),
+    INDEX idx_bons_carburant_mission_date (mission_id, date_bon),
+    INDEX idx_bons_carburant_vehicule_id (vehicule_id),
+    INDEX idx_bons_carburant_chauffeur_id (chauffeur_id),
+    INDEX idx_bons_carburant_date_bon (date_bon)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS incidents (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    reference         VARCHAR(40)   NOT NULL,
+    mission_id        BIGINT        NOT NULL,
+    type              VARCHAR(20)   NOT NULL,
+    gravite           VARCHAR(20)   NOT NULL,
+    description       VARCHAR(500)  NOT NULL,
+    localisation      VARCHAR(120)  NOT NULL,
+    date_signalement  DATETIME      NOT NULL,
+    statut            VARCHAR(20)   NOT NULL DEFAULT 'OUVERT',
+    CONSTRAINT pk_incidents PRIMARY KEY (id),
+    CONSTRAINT uk_incidents_reference UNIQUE (reference),
+    CONSTRAINT ck_incidents_type CHECK (type IN ('PANNE', 'ACCIDENT', 'RETARD', 'AUTRE')),
+    CONSTRAINT ck_incidents_gravite CHECK (gravite IN ('FAIBLE', 'MOYENNE', 'URGENTE')),
+    CONSTRAINT ck_incidents_statut CHECK (statut IN ('OUVERT', 'RESOLU')),
+    CONSTRAINT fk_incidents_mission_id FOREIGN KEY (mission_id) REFERENCES missions (id),
+    INDEX idx_incidents_mission_date (mission_id, date_signalement),
+    INDEX idx_incidents_date_signalement (date_signalement),
+    INDEX idx_incidents_statut (statut)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
