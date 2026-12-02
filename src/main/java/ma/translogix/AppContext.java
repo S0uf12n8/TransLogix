@@ -9,6 +9,7 @@ import ma.translogix.dao.AuditDao;
 import ma.translogix.dao.DocumentConformiteDao;
 import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
+import ma.translogix.dao.MissionDao;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
@@ -16,7 +17,9 @@ import ma.translogix.dao.jdbc.JdbcAuditDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
+import ma.translogix.dao.jdbc.JdbcMissionDao;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
+import ma.translogix.dao.jdbc.JdbcVehiculeDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
 import ma.translogix.dao.memory.InMemoryCongeDao;
@@ -95,10 +98,13 @@ public final class AppContext {
     private static final InMemoryClientDao CLIENT_DAO = new InMemoryClientDao();
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
-    // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
-    private static final VehiculeDao VEHICULE_DAO = new InMemoryVehiculeDao();
+    // Dispatcher module ([H6]): vehicles and missions are in MySQL when the database is available.
+    private static final VehiculeDao VEHICULE_DAO = PERSISTANCE.connexion()
+            .<VehiculeDao>map(JdbcVehiculeDao::new).orElseGet(InMemoryVehiculeDao::new);
+    private static final MissionDao MISSION_DAO = PERSISTANCE.connexion()
+            .<MissionDao>map(JdbcMissionDao::new).orElseGet(InMemoryMissionDao::new);
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
-    private static final MissionService MISSION_SERVICE = new MissionService(new InMemoryMissionDao(), VEHICULE_DAO,
+    private static final MissionService MISSION_SERVICE = new MissionService(MISSION_DAO, VEHICULE_DAO,
             EMPLOYE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
@@ -136,8 +142,12 @@ public final class AppContext {
         semerRh(LocalDate.now());
         semerClients();
         LocalDateTime maintenant = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
-        semerDispatcher(maintenant);
-        semerFactures(maintenant.toLocalDate());
+        // Dispatcher and invoice demo rows go into an empty mission table only: replaying them would create the
+        // same missions on the same trucks again, and the no-overlap rule would stop the app at startup.
+        if (MISSION_DAO.findAll().isEmpty()) {
+            semerDispatcher(maintenant);
+            semerFactures(maintenant.toLocalDate());
+        }
         demarrageTermine = true;
     }
 
