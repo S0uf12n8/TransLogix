@@ -2,9 +2,7 @@ package ma.translogix.dao.jdbc;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.math.BigDecimal;
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,6 +12,7 @@ import ma.translogix.dao.MissionDaoContrat;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** Integration test against a real MySQL (CI). Same contract as the in-memory DAO, plus the database rules. */
@@ -37,7 +36,7 @@ class JdbcMissionDaoTest extends MissionDaoContrat {
         return new JdbcMissionDao(BaseRhTest.prete());
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void refuseUneReferenceEnDoubleParLaContrainteDeLaBase() {
         dao.save(mission("TRJ-9001", 21L, 31L, StatutMission.PLANIFIEE));
 
