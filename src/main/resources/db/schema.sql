@@ -161,3 +161,44 @@ CREATE TABLE IF NOT EXISTS depenses (
     INDEX idx_depenses_mission_id (mission_id),
     INDEX idx_depenses_chauffeur_id (chauffeur_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Dispatcher: the fleet and the transport orders. vehicules must exist before missions (foreign key).
+CREATE TABLE IF NOT EXISTS vehicules (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    matricule         VARCHAR(20)   NOT NULL,
+    marque            VARCHAR(80)   NULL,
+    modele            VARCHAR(80)   NULL,
+    capacite_tonnes   DECIMAL(10,2) NOT NULL,
+    statut            VARCHAR(20)   NOT NULL DEFAULT 'EN_SERVICE',
+    CONSTRAINT pk_vehicules PRIMARY KEY (id),
+    CONSTRAINT uk_vehicules_matricule UNIQUE (matricule),
+    CONSTRAINT ck_vehicules_statut CHECK (statut IN ('EN_SERVICE', 'MAINTENANCE', 'HORS_SERVICE')),
+    CONSTRAINT ck_vehicules_capacite CHECK (capacite_tonnes > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS missions (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    reference         VARCHAR(40)   NOT NULL,
+    client_id         BIGINT        NOT NULL,
+    vehicule_id       BIGINT        NOT NULL,
+    chauffeur_id      BIGINT        NOT NULL,
+    ville_depart      VARCHAR(120)  NOT NULL,
+    ville_arrivee     VARCHAR(120)  NOT NULL,
+    cargaison         VARCHAR(255)  NULL,
+    poids_tonnes      DECIMAL(10,2) NOT NULL,
+    date_debut        DATETIME      NOT NULL,
+    date_fin          DATETIME      NOT NULL,
+    statut            VARCHAR(20)   NOT NULL DEFAULT 'PLANIFIEE',
+    CONSTRAINT pk_missions PRIMARY KEY (id),
+    CONSTRAINT uk_missions_reference UNIQUE (reference),
+    CONSTRAINT ck_missions_statut CHECK (statut IN
+        ('PLANIFIEE', 'EN_COURS', 'LIVREE', 'FACTUREE', 'ANNULEE')),
+    CONSTRAINT ck_missions_poids CHECK (poids_tonnes > 0),
+    CONSTRAINT fk_missions_client_id FOREIGN KEY (client_id) REFERENCES clients (id),
+    CONSTRAINT fk_missions_vehicule_id FOREIGN KEY (vehicule_id) REFERENCES vehicules (id),
+    CONSTRAINT fk_missions_chauffeur_id FOREIGN KEY (chauffeur_id) REFERENCES employes (id),
+    -- The overlap check reads one vehicle / one driver over a period: both indexes serve it.
+    INDEX idx_missions_vehicule_date_debut (vehicule_id, date_debut),
+    INDEX idx_missions_chauffeur_date_debut (chauffeur_id, date_debut),
+    INDEX idx_missions_statut (statut)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;

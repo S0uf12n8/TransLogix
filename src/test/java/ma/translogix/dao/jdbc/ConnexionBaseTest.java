@@ -42,10 +42,10 @@ class ConnexionBaseTest {
     }
 
     @Test
-    void schemaDecoupeEnHuitTablesSansCommentaire() {
+    void schemaDecoupeEnDixTablesSansCommentaire() {
         List<String> instructions = BaseDeTest.instructions();
 
-        assertEquals(8, instructions.size());
+        assertEquals(10, instructions.size());
         assertTrue(instructions.get(0).startsWith("CREATE TABLE IF NOT EXISTS utilisateurs"));
         assertTrue(instructions.get(1).startsWith("CREATE TABLE IF NOT EXISTS audit_evenements"));
         assertTrue(instructions.get(2).startsWith("CREATE TABLE IF NOT EXISTS clients"));
@@ -54,6 +54,8 @@ class ConnexionBaseTest {
         assertTrue(instructions.get(5).startsWith("CREATE TABLE IF NOT EXISTS employes"));
         assertTrue(instructions.get(6).startsWith("CREATE TABLE IF NOT EXISTS documents_conformite"));
         assertTrue(instructions.get(7).startsWith("CREATE TABLE IF NOT EXISTS depenses"));
+        assertTrue(instructions.get(8).startsWith("CREATE TABLE IF NOT EXISTS vehicules"));
+        assertTrue(instructions.get(9).startsWith("CREATE TABLE IF NOT EXISTS missions"));
         assertTrue(instructions.stream().noneMatch(s -> s.contains("--")));
     }
 }
