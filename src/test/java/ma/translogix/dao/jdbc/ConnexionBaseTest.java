@@ -56,4 +56,17 @@ class ConnexionBaseTest {
         }
         assertTrue(instructions.stream().noneMatch(s -> s.contains("--")));
     }
+
+    @Test
+    void lesTestsJdbcRefusentUneBaseQuiNEstPasUneBaseDeTest() {
+        assertEquals("translogix_test", BaseDeTest.nomDeBase(
+                "jdbc:mysql://localhost:3307/translogix_test?useSSL=false&serverTimezone=UTC"));
+        assertEquals("translogix_db", BaseDeTest.nomDeBase("jdbc:mysql://localhost:3307/translogix_db"));
+
+        BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307/translogix_test");
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307/translogix_db?useSSL=false"));
+        assertTrue(e.getMessage().contains("translogix_db"), e.getMessage());
+        assertThrows(IllegalStateException.class, () -> BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307"));
+    }
 }
