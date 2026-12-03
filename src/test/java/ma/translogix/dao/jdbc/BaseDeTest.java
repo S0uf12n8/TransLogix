@@ -23,7 +23,7 @@ final class BaseDeTest {
                 .orElseThrow(() -> new IllegalStateException("DB_URL n'est pas défini"));
     }
 
-    /** Applies db/schema.sql once per test run (it is idempotent), then empties the admin tables. */
+    /** Applies db/schema.sql once per test run (it is idempotent), then empties the tables, children first. */
     static ConnexionBase prete() {
         ConnexionBase base = connexion();
         try (Connection c = base.ouvrir(); Statement st = c.createStatement()) {
@@ -33,9 +33,13 @@ final class BaseDeTest {
                 }
                 schemaApplique = true;
             }
+            st.execute("DELETE FROM incidents");
+            st.execute("DELETE FROM bons_carburant");
             st.execute("DELETE FROM depenses");
             st.execute("DELETE FROM paiements");
             st.execute("DELETE FROM factures");
+            st.execute("DELETE FROM missions");
+            st.execute("DELETE FROM vehicules");
             st.execute("DELETE FROM clients");
             st.execute("DELETE FROM audit_evenements");
             st.execute("DELETE FROM utilisateurs");

@@ -1,9 +1,11 @@
--- TransLogix: MySQL 8 schema, admin module (user accounts and audit log).
--- Other modules add their tables to this file in their own PR.
+-- TransLogix: MySQL 8 schema. Every table of the application is defined here (13 tables).
+-- A module that moves to MySQL only wires its JDBC DAO in AppContext: it does not add tables.
 -- Idempotent: every statement can be replayed (CREATE TABLE IF NOT EXISTS, indexes declared inline).
+-- Order: a table always comes after the tables it references; tests empty them in the reverse order.
 -- Apply: mysql -h 127.0.0.1 -P 3307 -u translogix_user -p translogix_db < src/main/resources/db/schema.sql
 -- Statements are separated by ';' at the end of a line (the test helper splits on that).
 
+-- Admin: user accounts and audit log.
 -- utf8mb4_0900_ai_ci compares case- and accent-insensitively: the UNIQUE email also refuses
 -- "Sara@Translogix.ma" when "sara@translogix.ma" exists, and WHERE email = ? uses the index.
 CREATE TABLE IF NOT EXISTS utilisateurs (
@@ -38,64 +40,9 @@ CREATE TABLE IF NOT EXISTS audit_evenements (
     INDEX idx_audit_module_horodatage (module, horodatage)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
--- Comptable: clients, invoices and payments. Child tables are emptied before
--- their parents by BaseDeTest, in the same order as the foreign keys below.
-CREATE TABLE IF NOT EXISTS clients (
-    id                   BIGINT       NOT NULL AUTO_INCREMENT,
-    nom                  VARCHAR(120) NOT NULL,
-    ice                  VARCHAR(15)  NULL,
-    telephone            VARCHAR(30)  NULL,
-    email                VARCHAR(190) NULL,
-    adresse              VARCHAR(255) NULL,
-    delai_paiement_jours INT          NOT NULL DEFAULT 30,
-    CONSTRAINT pk_clients PRIMARY KEY (id),
-    CONSTRAINT uk_clients_ice UNIQUE (ice),
-    CONSTRAINT ck_clients_delai_paiement_jours CHECK (delai_paiement_jours >= 0)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
-
-CREATE TABLE IF NOT EXISTS factures (
-    id               BIGINT        NOT NULL AUTO_INCREMENT,
-    numero           VARCHAR(40)   NOT NULL,
-    client_id        BIGINT        NOT NULL,
-    mission_id       BIGINT        NULL,
-    reference_trajet VARCHAR(120)  NULL,
-    montant_ht       DECIMAL(12,2) NOT NULL,
-    taux_tva         DECIMAL(5,2)  NOT NULL,
-    montant_tva      DECIMAL(12,2) NOT NULL,
-    montant_ttc      DECIMAL(12,2) NOT NULL,
-    date_emission    DATE          NOT NULL,
-    date_echeance    DATE          NOT NULL,
-    statut           VARCHAR(20)   NOT NULL DEFAULT 'EN_ATTENTE',
-    CONSTRAINT pk_factures PRIMARY KEY (id),
-    CONSTRAINT uk_factures_numero UNIQUE (numero),
-    CONSTRAINT uk_factures_mission_id UNIQUE (mission_id),
-    CONSTRAINT ck_factures_statut CHECK (statut IN ('EN_ATTENTE', 'PAYEE', 'ANNULEE')),
-    CONSTRAINT ck_factures_montants CHECK (montant_ht >= 0 AND taux_tva >= 0
-        AND montant_tva >= 0 AND montant_ttc >= 0),
-    CONSTRAINT fk_factures_client_id FOREIGN KEY (client_id) REFERENCES clients (id),
-    INDEX idx_factures_date_emission (date_emission),
-    INDEX idx_factures_statut (statut),
-    INDEX idx_factures_client_id (client_id),
-    INDEX idx_factures_montant_ttc (montant_ttc)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
-
-CREATE TABLE IF NOT EXISTS paiements (
-    id         BIGINT      NOT NULL AUTO_INCREMENT,
-    facture_id BIGINT      NOT NULL,
-    mode       VARCHAR(25) NOT NULL,
-    reference  VARCHAR(80) NULL,
-    date       DATE        NOT NULL,
-    CONSTRAINT pk_paiements PRIMARY KEY (id),
-    CONSTRAINT ck_paiements_mode CHECK (mode IN ('VIREMENT', 'CHEQUE', 'EFFET_DE_COMMERCE')),
-    CONSTRAINT fk_paiements_facture_id FOREIGN KEY (facture_id) REFERENCES factures (id),
-    INDEX idx_paiements_facture_id (facture_id),
-    INDEX idx_paiements_date (date)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
-
--- RH: employees and compliance documents. Only these two RH tables are persisted in this task;
--- leave requests stay in memory (Task 3). No StatutConformite column: the status is computed by ConformiteService.
--- No FK from employes.utilisateur_id to utilisateurs: accounts (admin) and employees (RH) are managed
--- separately. UNIQUE still enforces "one account = at most one employee"; NULL is allowed.
+-- RH: employees, compliance documents and leave requests. No StatutConformite column: the status is
+-- computed by ConformiteService. No FK from employes.utilisateur_id to utilisateurs: accounts (admin) and
+-- employees (RH) are managed separately. UNIQUE still enforces "one account = at most one employee"; NULL is allowed.
 CREATE TABLE IF NOT EXISTS employes (
     id              BIGINT       NOT NULL AUTO_INCREMENT,
     matricule       VARCHAR(20)  NOT NULL,
@@ -137,9 +84,129 @@ CREATE TABLE IF NOT EXISTS documents_conformite (
     INDEX idx_documents_conformite_date_expiration (date_expiration)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
--- Comptable: driver expenses awaiting approval. The mission and employee tables are owned by
--- other modules and are not in this schema yet, so the ids are stored without a FOREIGN KEY for now;
--- the service still checks both ids against the real services before inserting.
+-- One row per DemandeConge. nb_jours is computed by CongeService (working days), never typed by the user.
+-- The overlap rules (creation, approval, mission assignment) stay in the services.
+CREATE TABLE IF NOT EXISTS conges (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    employe_id    BIGINT       NOT NULL,
+    type          VARCHAR(20)  NOT NULL,
+    date_debut    DATE         NOT NULL,
+    date_fin      DATE         NOT NULL,
+    nb_jours      INT          NOT NULL,
+    statut        VARCHAR(15)  NOT NULL DEFAULT 'EN_ATTENTE',
+    motif         VARCHAR(500) NULL,
+    date_demande  DATE         NOT NULL,
+    CONSTRAINT pk_conges PRIMARY KEY (id),
+    CONSTRAINT ck_conges_type CHECK (type IN ('PAYE', 'MALADIE', 'EXCEPTIONNEL', 'SANS_SOLDE')),
+    CONSTRAINT ck_conges_statut CHECK (statut IN ('EN_ATTENTE', 'APPROUVE', 'REFUSE')),
+    CONSTRAINT ck_conges_periode CHECK (date_fin >= date_debut),
+    CONSTRAINT ck_conges_nb_jours CHECK (nb_jours > 0),
+    CONSTRAINT fk_conges_employe_id FOREIGN KEY (employe_id) REFERENCES employes (id),
+    -- findByEmploye (overlap checks) and findByStatut (counters of the leave page).
+    INDEX idx_conges_employe_date_debut (employe_id, date_debut),
+    INDEX idx_conges_statut (statut)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Comptable: clients (a mission and an invoice always point to one).
+CREATE TABLE IF NOT EXISTS clients (
+    id                   BIGINT       NOT NULL AUTO_INCREMENT,
+    nom                  VARCHAR(120) NOT NULL,
+    ice                  VARCHAR(15)  NULL,
+    telephone            VARCHAR(30)  NULL,
+    email                VARCHAR(190) NULL,
+    adresse              VARCHAR(255) NULL,
+    delai_paiement_jours INT          NOT NULL DEFAULT 30,
+    CONSTRAINT pk_clients PRIMARY KEY (id),
+    CONSTRAINT uk_clients_ice UNIQUE (ice),
+    CONSTRAINT ck_clients_delai_paiement_jours CHECK (delai_paiement_jours >= 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Dispatcher: the fleet and the transport orders. vehicules must exist before missions (foreign key).
+CREATE TABLE IF NOT EXISTS vehicules (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    matricule         VARCHAR(20)   NOT NULL,
+    marque            VARCHAR(80)   NULL,
+    modele            VARCHAR(80)   NULL,
+    capacite_tonnes   DECIMAL(10,2) NOT NULL,
+    statut            VARCHAR(20)   NOT NULL DEFAULT 'EN_SERVICE',
+    CONSTRAINT pk_vehicules PRIMARY KEY (id),
+    CONSTRAINT uk_vehicules_matricule UNIQUE (matricule),
+    CONSTRAINT ck_vehicules_statut CHECK (statut IN ('EN_SERVICE', 'MAINTENANCE', 'HORS_SERVICE')),
+    CONSTRAINT ck_vehicules_capacite CHECK (capacite_tonnes > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS missions (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    reference         VARCHAR(40)   NOT NULL,
+    client_id         BIGINT        NOT NULL,
+    vehicule_id       BIGINT        NOT NULL,
+    chauffeur_id      BIGINT        NOT NULL,
+    ville_depart      VARCHAR(120)  NOT NULL,
+    ville_arrivee     VARCHAR(120)  NOT NULL,
+    cargaison         VARCHAR(255)  NULL,
+    poids_tonnes      DECIMAL(10,2) NOT NULL,
+    date_debut        DATETIME      NOT NULL,
+    date_fin          DATETIME      NOT NULL,
+    statut            VARCHAR(20)   NOT NULL DEFAULT 'PLANIFIEE',
+    CONSTRAINT pk_missions PRIMARY KEY (id),
+    CONSTRAINT uk_missions_reference UNIQUE (reference),
+    CONSTRAINT ck_missions_statut CHECK (statut IN
+        ('PLANIFIEE', 'EN_COURS', 'LIVREE', 'FACTUREE', 'ANNULEE')),
+    CONSTRAINT ck_missions_poids CHECK (poids_tonnes > 0),
+    CONSTRAINT fk_missions_client_id FOREIGN KEY (client_id) REFERENCES clients (id),
+    CONSTRAINT fk_missions_vehicule_id FOREIGN KEY (vehicule_id) REFERENCES vehicules (id),
+    CONSTRAINT fk_missions_chauffeur_id FOREIGN KEY (chauffeur_id) REFERENCES employes (id),
+    -- The overlap check reads one vehicle / one driver over a period: both indexes serve it.
+    INDEX idx_missions_vehicule_date_debut (vehicule_id, date_debut),
+    INDEX idx_missions_chauffeur_date_debut (chauffeur_id, date_debut),
+    INDEX idx_missions_statut (statut)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Comptable: invoices and payments. factures.mission_id has no FOREIGN KEY yet: until missions are saved
+-- in MySQL (#78), invoices point to missions that only exist in memory. UNIQUE still enforces one invoice
+-- per mission. The key is added with the invoices work (#76), which needs a one-time reset of local databases.
+CREATE TABLE IF NOT EXISTS factures (
+    id               BIGINT        NOT NULL AUTO_INCREMENT,
+    numero           VARCHAR(40)   NOT NULL,
+    client_id        BIGINT        NOT NULL,
+    mission_id       BIGINT        NULL,
+    reference_trajet VARCHAR(120)  NULL,
+    montant_ht       DECIMAL(12,2) NOT NULL,
+    taux_tva         DECIMAL(5,2)  NOT NULL,
+    montant_tva      DECIMAL(12,2) NOT NULL,
+    montant_ttc      DECIMAL(12,2) NOT NULL,
+    date_emission    DATE          NOT NULL,
+    date_echeance    DATE          NOT NULL,
+    statut           VARCHAR(20)   NOT NULL DEFAULT 'EN_ATTENTE',
+    CONSTRAINT pk_factures PRIMARY KEY (id),
+    CONSTRAINT uk_factures_numero UNIQUE (numero),
+    CONSTRAINT uk_factures_mission_id UNIQUE (mission_id),
+    CONSTRAINT ck_factures_statut CHECK (statut IN ('EN_ATTENTE', 'PAYEE', 'ANNULEE')),
+    CONSTRAINT ck_factures_montants CHECK (montant_ht >= 0 AND taux_tva >= 0
+        AND montant_tva >= 0 AND montant_ttc >= 0),
+    CONSTRAINT fk_factures_client_id FOREIGN KEY (client_id) REFERENCES clients (id),
+    INDEX idx_factures_date_emission (date_emission),
+    INDEX idx_factures_statut (statut),
+    INDEX idx_factures_client_id (client_id),
+    INDEX idx_factures_montant_ttc (montant_ttc)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS paiements (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    facture_id BIGINT      NOT NULL,
+    mode       VARCHAR(25) NOT NULL,
+    reference  VARCHAR(80) NULL,
+    date       DATE        NOT NULL,
+    CONSTRAINT pk_paiements PRIMARY KEY (id),
+    CONSTRAINT ck_paiements_mode CHECK (mode IN ('VIREMENT', 'CHEQUE', 'EFFET_DE_COMMERCE')),
+    CONSTRAINT fk_paiements_facture_id FOREIGN KEY (facture_id) REFERENCES factures (id),
+    INDEX idx_paiements_facture_id (facture_id),
+    INDEX idx_paiements_date (date)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Comptable: driver expenses awaiting approval. Already saved in MySQL while missions are still in memory,
+-- so mission_id and chauffeur_id have no FOREIGN KEY yet (same plan as factures.mission_id); the service
+-- checks both ids against the real services before inserting.
 CREATE TABLE IF NOT EXISTS depenses (
     id           BIGINT        NOT NULL AUTO_INCREMENT,
     mission_id   BIGINT        NOT NULL,
@@ -160,4 +227,52 @@ CREATE TABLE IF NOT EXISTS depenses (
     INDEX idx_depenses_date (date),
     INDEX idx_depenses_mission_id (mission_id),
     INDEX idx_depenses_chauffeur_id (chauffeur_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Dispatcher: fuel vouchers, issued by BonCarburantService for a mission in progress only.
+-- Columns match JdbcBonCarburantDao; the vehicle and driver are copied from the mission.
+CREATE TABLE IF NOT EXISTS bons_carburant (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    reference     VARCHAR(40)   NOT NULL,
+    mission_id    BIGINT        NOT NULL,
+    vehicule_id   BIGINT        NOT NULL,
+    chauffeur_id  BIGINT        NOT NULL,
+    station       VARCHAR(120)  NOT NULL,
+    litres        DECIMAL(10,2) NOT NULL,
+    montant       DECIMAL(12,2) NOT NULL,
+    date_bon      DATE          NOT NULL,
+    statut        VARCHAR(20)   NOT NULL DEFAULT 'VALIDE',
+    CONSTRAINT pk_bons_carburant PRIMARY KEY (id),
+    CONSTRAINT uk_bons_carburant_reference UNIQUE (reference),
+    CONSTRAINT ck_bons_carburant_statut CHECK (statut IN ('VALIDE', 'EN_ATTENTE_RECU')),
+    CONSTRAINT ck_bons_carburant_quantites CHECK (litres > 0 AND montant > 0),
+    CONSTRAINT fk_bons_carburant_mission_id FOREIGN KEY (mission_id) REFERENCES missions (id),
+    CONSTRAINT fk_bons_carburant_vehicule_id FOREIGN KEY (vehicule_id) REFERENCES vehicules (id),
+    CONSTRAINT fk_bons_carburant_chauffeur_id FOREIGN KEY (chauffeur_id) REFERENCES employes (id),
+    -- findByMission and the list sorted by date.
+    INDEX idx_bons_carburant_mission_id (mission_id),
+    INDEX idx_bons_carburant_date_bon (date_bon)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Dispatcher: road incidents, declared by IncidentService for a planned or in-progress mission.
+-- Columns match JdbcIncidentDao.
+CREATE TABLE IF NOT EXISTS incidents (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    reference         VARCHAR(40)   NOT NULL,
+    mission_id        BIGINT        NOT NULL,
+    type              VARCHAR(20)   NOT NULL,
+    gravite           VARCHAR(15)   NOT NULL,
+    description       VARCHAR(1000) NOT NULL,
+    localisation      VARCHAR(255)  NOT NULL,
+    date_signalement  DATETIME      NOT NULL,
+    statut            VARCHAR(15)   NOT NULL DEFAULT 'OUVERT',
+    CONSTRAINT pk_incidents PRIMARY KEY (id),
+    CONSTRAINT uk_incidents_reference UNIQUE (reference),
+    CONSTRAINT ck_incidents_type CHECK (type IN ('PANNE', 'ACCIDENT', 'RETARD', 'AUTRE')),
+    CONSTRAINT ck_incidents_gravite CHECK (gravite IN ('FAIBLE', 'MOYENNE', 'URGENTE')),
+    CONSTRAINT ck_incidents_statut CHECK (statut IN ('OUVERT', 'RESOLU')),
+    CONSTRAINT fk_incidents_mission_id FOREIGN KEY (mission_id) REFERENCES missions (id),
+    -- findByMission and the list sorted by date.
+    INDEX idx_incidents_mission_id (mission_id),
+    INDEX idx_incidents_date_signalement (date_signalement)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
