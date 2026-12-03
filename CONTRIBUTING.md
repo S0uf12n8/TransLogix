@@ -40,18 +40,20 @@ Examples: `feat(dispatcher): save vehicles in MySQL`, `fix(rh): re-check overlap
 - Only `fxml/common/shell.fxml` has the sidebar. Role pages must not duplicate it.
 
 ## Database
-- MySQL 8 runs in Docker: `docker compose up -d db`. Host port **3307**
-  (`jdbc:mysql://localhost:3307/translogix_db`, user `translogix_user`, password `translogix_pass`).
+- MySQL 8 runs in Docker: `docker compose up -d db`. Host port **3307**, user `translogix_user`, password
+  `translogix_pass`. The container holds **two databases**:
+  - `translogix_db`: the app's data (`jdbc:mysql://localhost:3307/translogix_db`);
+  - `translogix_test`: emptied by every JDBC test run (`jdbc:mysql://localhost:3307/translogix_test`).
+- **Container created before 4 Dec 2026?** It has no `translogix_test` yet. Create it once:
+  ```powershell
+  docker exec translogix-db mysql -uroot -proot_password -e "CREATE DATABASE IF NOT EXISTS translogix_test; GRANT ALL PRIVILEGES ON translogix_test.* TO 'translogix_user'@'%';"
+  ```
 - There are no migration files. The whole schema is `src/main/resources/db/schema.sql`, applied at every
   start-up, so every statement must be replayable: `CREATE TABLE IF NOT EXISTS`, never `DROP`.
-- Adding a table means changing 3 files in the same pull request:
-  1. `schema.sql`: the new `CREATE TABLE IF NOT EXISTS`, after the tables it references;
-  2. `ConnexionBaseTest`: the expected number of tables;
-  3. the `prete()` method of the JDBC test base (`BaseDeTest`, or `BaseRhTest` for RH): a `DELETE FROM`
-     for the new table, children before parents.
-- Several branches change these shared files (`AppContext.java`, `schema.sql`, `ConnexionBaseTest`).
-  The second one to merge runs `git merge main` and fixes the count (the sum of all tables). Ask the lead before
-  touching `AppContext.java`, `pom.xml`, `schema.sql` or `.github/`.
+- **Every table already exists** (13, parents before children). Moving a module to MySQL means wiring its JDBC DAO
+  in `AppContext.java`, plus its tests: you do not add tables, and you do not change `schema.sql`,
+  `ConnexionBaseTest` or `BaseDeTest`. If a column is missing or wrong, ask the lead.
+- Ask the lead before touching `AppContext.java`, `pom.xml`, `schema.sql` or `.github/`.
 - **Demo data.** The seed methods in `AppContext` (`semerClients`, `semerDispatcher`, `semerFactures`, ...) run at
   every start. When a module moves to MySQL, its seed must run **only into an empty table** (copy the first lines
   of `semerRh`). Otherwise the second start fails (duplicate ICE, overlapping missions, foreign keys).
@@ -61,16 +63,17 @@ Examples: `feat(dispatcher): save vehicles in MySQL`, `fix(rh): re-check overlap
 ## Tests
 - `.\mvnw.cmd -B verify` must end with `BUILD SUCCESS`. It is the same command the CI runs.
 - Without `DB_URL` the JDBC tests are **skipped**, not passed. Before pushing a DAO or schema change, run
-  them against the Docker database:
+  them against the **test** database:
   ```powershell
   docker compose up -d db
-  $env:DB_URL = "jdbc:mysql://localhost:3307/translogix_db"
+  $env:DB_URL = "jdbc:mysql://localhost:3307/translogix_test"
   $env:DB_USER = "translogix_user"
   $env:DB_PASSWORD = "translogix_pass"
   .\mvnw.cmd -B verify
   ```
-- The JDBC tests **empty the tables** of the database `DB_URL` points to. Never point it at a database with
-  data you want to keep.
+- The JDBC tests **empty every table**, so they refuse a database whose name does not end with `_test`: with
+  `translogix_db` they fail with « DB_URL doit pointer vers une base de test ». To run the app afterwards, set
+  `DB_URL` back to `translogix_db` (same PowerShell window), or open a new window.
 - Never delete or `@Disabled` a failing test to make the build green: fix the code or ask.
 
 ## Definition of Done
