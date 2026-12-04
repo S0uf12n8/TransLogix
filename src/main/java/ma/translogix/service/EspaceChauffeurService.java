@@ -1,7 +1,9 @@
 package ma.translogix.service;
 
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import ma.translogix.dao.EmployeDao;
@@ -52,6 +54,21 @@ public class EspaceChauffeurService {
     public List<Mission> mesMissions() {
         Long moi = chauffeur().getId();
         return missions.lister().stream().filter(m -> moi.equals(m.getChauffeurId())).sorted(ORDRE).toList();
+    }
+
+    /**
+     * Mission count per status for the logged-in driver. Every status is present, in the enum order
+     * (Planifiée, En cours, Livrée, Facturée, Annulée), with 0 when there is none.
+     */
+    public Map<StatutMission, Long> missionsParStatut() {
+        Map<StatutMission, Long> compte = new LinkedHashMap<>();
+        for (StatutMission statut : StatutMission.values()) {
+            compte.put(statut, 0L);
+        }
+        for (Mission mission : mesMissions()) {
+            compte.merge(mission.getStatut(), 1L, Long::sum);
+        }
+        return compte;
     }
 
     public void demarrer(Long missionId) {
