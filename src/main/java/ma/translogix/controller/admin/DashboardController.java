@@ -25,7 +25,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.FillRule;
-import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.GraphiqueInteractif;
@@ -129,9 +128,6 @@ public class DashboardController implements Imprimable {
     @FXML
     private void initialize() {
         salutation.setText("Bonjour, " + nomAffiche());
-        for (Region carte : List.of(kpiChiffre, kpiFlotte, kpiCreances, kpiConformite)) {
-            arrondir(carte);
-        }
 
         colReference.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().reference()));
         colReference.setCellFactory(col -> celluleTexte("cell-strong"));
@@ -443,16 +439,6 @@ public class DashboardController implements Imprimable {
                 + LocalDate.now() + ".csv", List.of("Rubrique", "Indicateur", "Valeur"), lignes,
                 "Situation au " + jour + " · chiffre d'affaires, missions, flotte et alertes");
         return new ImpressionRapport.Document(rapport, List.of(), service.estDemo());
-    }
-
-    /** Rounded clip so the tinted circle stays inside the card, like overflow:hidden in the mockup. */
-    private static void arrondir(Region carte) {
-        Rectangle clip = new Rectangle();
-        clip.setArcWidth(28);
-        clip.setArcHeight(28);
-        clip.widthProperty().bind(carte.widthProperty());
-        clip.heightProperty().bind(carte.heightProperty());
-        carte.setClip(clip);
     }
 
     private static TableCell<DashboardService.Trajet, String> celluleTexte(String styleClass) {

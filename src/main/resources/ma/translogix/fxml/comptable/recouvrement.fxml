@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.chart.BarChart?>
 <?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.NumberAxis?>
@@ -40,7 +41,6 @@
         </columnConstraints>
 
         <StackPane fx:id="kpiTotal" styleClass="kpi-card" GridPane.columnIndex="0">
-            <Circle radius="45" styleClass="kpi-decor-red" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -52,8 +52,7 @@
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <StackPane styleClass="icon-red">
-                        <SVGPath content="M5 2h10l5 5v15H5z M8 10h9v2H8z M8 14h9v2H8z M8 18h6v1.5H8z"
-                                 fillRule="EVEN_ODD" styleClass="svg"/>
+                        <SVGPath content="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M10 9H8 M16 13H8 M16 17H8" styleClass="svg"/>
                     </StackPane>
                 </HBox>
                 <Label fx:id="piedTotal" styleClass="foot-red"/>
@@ -61,7 +60,6 @@
         </StackPane>
 
         <StackPane fx:id="kpiClients" styleClass="kpi-card" GridPane.columnIndex="1">
-            <Circle radius="45" styleClass="kpi-decor-red" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -73,8 +71,7 @@
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <StackPane styleClass="icon-red">
-                        <SVGPath content="M8 3a4 4 0 1 1 0 8a4 4 0 1 1 0-8z M1 21c0-4 3-7 7-7s7 3 7 7z M17 5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z M16.5 14c4 0 6.5 3 6.5 7h-6c0-2.6-1-4.8-2.8-6.4z"
-                                 fillRule="EVEN_ODD" styleClass="svg"/>
+                        <SVGPath content="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" styleClass="svg"/>
                     </StackPane>
                 </HBox>
                 <Label fx:id="piedClients" styleClass="foot-red"/>
@@ -82,7 +79,6 @@
         </StackPane>
 
         <StackPane fx:id="kpiAncien" styleClass="kpi-card" GridPane.columnIndex="2">
-            <Circle radius="45" styleClass="kpi-decor-orange" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -94,8 +90,7 @@
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <StackPane styleClass="icon-orange">
-                        <SVGPath content="M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20z M11 6h2v6l4 2l-1 1.7l-5-2.7z"
-                                 fillRule="EVEN_ODD" styleClass="svg"/>
+                        <SVGPath content="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 6v6l4 2" styleClass="svg"/>
                     </StackPane>
                 </HBox>
                 <Label fx:id="piedAncien" text="depuis l'échéance la plus ancienne" styleClass="foot-amber"/>
@@ -131,13 +126,17 @@
             <TextField fx:id="recherche" promptText="Rechercher un client..." prefWidth="280" styleClass="search-field"/>
         </HBox>
 
-        <HBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 12 20 0 20;">
-            <Label text="Tranche du retard" styleClass="muted"/>
-            <ComboBox fx:id="filtreTranche" prefWidth="150"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="boutonReset" text="Réinitialiser" onAction="#reinitialiser"
-                    styleClass="btn-secondary" minWidth="-Infinity"/>
-        </HBox>
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="Tranche du retard" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreTranche" prefWidth="170"/>
+            </VBox>
+            <Button fx:id="boutonReset" text="R&#233;initialiser" onAction="#reinitialiser" styleClass="btn-ghost" minWidth="-Infinity">
+                <graphic>
+                    <SVGPath content="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5" styleClass="btn-icon-outline"/>
+                </graphic>
+            </Button>
+        </FlowPane>
 
         <TableView fx:id="table" fixedCellSize="52" prefHeight="340" VBox.vgrow="ALWAYS" styleClass="flat-table">
             <columnResizePolicy>

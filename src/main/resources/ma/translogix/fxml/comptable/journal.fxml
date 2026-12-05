@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
@@ -42,11 +44,6 @@
         <StackPane fx:id="kpiTotal"
                    styleClass="kpi-card"
                    GridPane.columnIndex="0">
-            <Circle radius="45"
-                    styleClass="kpi-decor-sky"
-                    StackPane.alignment="TOP_RIGHT"
-                    translateX="40"
-                    translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -64,11 +61,6 @@
         <StackPane fx:id="kpiReussis"
                    styleClass="kpi-card"
                    GridPane.columnIndex="1">
-            <Circle radius="45"
-                    styleClass="kpi-decor-green"
-                    StackPane.alignment="TOP_RIGHT"
-                    translateX="40"
-                    translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -86,11 +78,6 @@
         <StackPane fx:id="kpiRefuses"
                    styleClass="kpi-card"
                    GridPane.columnIndex="2">
-            <Circle radius="45"
-                    styleClass="kpi-decor-red"
-                    StackPane.alignment="TOP_RIGHT"
-                    translateX="40"
-                    translateY="-44"/>
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
@@ -107,47 +94,38 @@
     </GridPane>
 
     <!-- Filters -->
-    <VBox styleClass="panel" spacing="14">
-        <VBox spacing="3">
-            <Label text="Filtres de recherche" styleClass="panel-title"/>
-            <Label text="Affinez l'historique par utilisateur, module, résultat ou période."
-                   styleClass="panel-sub"/>
-        </VBox>
-
-        <TextField fx:id="recherche"
-                   promptText="Rechercher un utilisateur, une action, un module..."
-                   styleClass="search-field"/>
-
-        <HBox alignment="CENTER_LEFT" spacing="10">
-            <VBox spacing="5">
-                <Label text="MODULE" styleClass="muted"/>
+    <VBox styleClass="panel">
+        <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
+            <VBox spacing="3">
+                <Label text="Filtres de recherche" styleClass="panel-title"/>
+                <Label text="Affinez l'historique par utilisateur, module, r&#233;sultat ou p&#233;riode." styleClass="panel-sub"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="recherche" promptText="Utilisateur, action, module..." prefWidth="280" styleClass="search-field"/>
+        </HBox>
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="Module" styleClass="filter-label"/>
                 <ComboBox fx:id="filtreModule" prefWidth="190"/>
             </VBox>
-
-            <VBox spacing="5">
-                <Label text="RÉSULTAT" styleClass="muted"/>
+            <VBox styleClass="filter-field">
+                <Label text="R&#233;sultat" styleClass="filter-label"/>
                 <ComboBox fx:id="filtreResultat" prefWidth="160"/>
             </VBox>
-
-            <VBox spacing="5">
-                <Label text="DU" styleClass="muted"/>
-                <DatePicker fx:id="dateDu" prefWidth="150"
-                            promptText="Date de début"/>
+            <VBox styleClass="filter-field">
+                <Label text="Du" styleClass="filter-label"/>
+                <DatePicker fx:id="dateDu" prefWidth="140" promptText="jj/mm/aaaa"/>
             </VBox>
-
-            <VBox spacing="5">
-                <Label text="AU" styleClass="muted"/>
-                <DatePicker fx:id="dateAu" prefWidth="150"
-                            promptText="Date de fin"/>
+            <VBox styleClass="filter-field">
+                <Label text="au" styleClass="filter-label"/>
+                <DatePicker fx:id="dateAu" prefWidth="140" promptText="jj/mm/aaaa"/>
             </VBox>
-
-            <Region HBox.hgrow="ALWAYS"/>
-
-            <Button text="Réinitialiser"
-                    onAction="#reinitialiser"
-                    styleClass="btn-secondary"
-                    minWidth="-Infinity"/>
-        </HBox>
+            <Button text="R&#233;initialiser" onAction="#reinitialiser" styleClass="btn-ghost" minWidth="-Infinity">
+                <graphic>
+                    <SVGPath content="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5" styleClass="btn-icon-outline"/>
+                </graphic>
+            </Button>
+        </FlowPane>
     </VBox>
 
     <!-- Events table -->

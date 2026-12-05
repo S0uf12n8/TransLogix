@@ -21,7 +21,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
@@ -94,9 +93,6 @@ public class RecouvrementController {
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
 
-        for (Region carte : List.of(kpiTotal, kpiClients, kpiAncien)) {
-            ComptableUi.arrondir(carte);
-        }
         preparerFiltres();
         rafraichir();
     }
