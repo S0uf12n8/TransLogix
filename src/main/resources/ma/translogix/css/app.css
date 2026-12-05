@@ -902,13 +902,17 @@
 .comptable-tresorerie-bar .tick-label {
     -fx-font-size: 11px;
 }
-.comptable-tresorerie-bar .bar {
+/* Flat bars. .chart-bar is on the bars and on the legend symbols, so both get the series colour. */
+.comptable-tresorerie-bar .chart-bar {
+    -fx-background-color: -fx-bar-fill;
     -fx-background-insets: 0;
     -fx-background-radius: 4 4 0 0;
 }
-/* Two different series: invoiced = blue, cash-in = green. They are never summed. */
-.comptable-tresorerie-facture { -fx-background-color: #0284c7; }
-.comptable-tresorerie-encaisse { -fx-background-color: #16a34a; }
+/* Two different series: invoiced = blue, cash-in = green. They are never summed.
+   Coloured by series index (default-colorN is set by BarChart itself), never by a class added
+   to the bar nodes: BarChart rewrites their style classes when data is added. */
+.comptable-tresorerie-bar .default-color0.chart-bar { -fx-bar-fill: #0284c7; } /* Facturé TTC */
+.comptable-tresorerie-bar .default-color1.chart-bar { -fx-bar-fill: #16a34a; } /* Encaissé */
 .comptable-tresorerie-indisponible {
     -fx-text-fill: #92400e;
     -fx-font-size: 11px;

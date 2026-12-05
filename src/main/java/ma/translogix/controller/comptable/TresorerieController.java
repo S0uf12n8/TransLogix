@@ -236,10 +236,6 @@ public class TresorerieController {
             XYChart.Data<String, Number> pointCaisse = new XYChart.Data<>(libelle, mois.encaisse());
             facturees.getData().add(pointFacture);
             encaissees.getData().add(pointCaisse);
-            GraphiqueInteractif.quandAffiche(pointFacture.nodeProperty(),
-                    noeud -> noeud.getStyleClass().add("comptable-tresorerie-facture"));
-            GraphiqueInteractif.quandAffiche(pointCaisse.nodeProperty(),
-                    noeud -> noeud.getStyleClass().add("comptable-tresorerie-encaisse"));
             GraphiqueInteractif.selectionnable(pointFacture.nodeProperty(),
                     "Facturé TTC " + mois.mois() + " : " + Formats.mad(mois.factureTtc()), mois.mois(), selectionMois);
             GraphiqueInteractif.selectionnable(pointCaisse.nodeProperty(),
