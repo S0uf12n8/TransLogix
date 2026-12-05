@@ -4,26 +4,30 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.model.Employe;
+import ma.translogix.model.Poste;
 import ma.translogix.model.TypeDocument;
 import ma.translogix.service.ConformiteService;
 import ma.translogix.service.EmployeService;
 import ma.translogix.util.Formats;
-import ma.translogix.util.Recherche;
 import ma.translogix.util.ValidationException;
 
 /** "Chauffeurs & Employés" ([M3]): staff register, live search, add / edit in a dialog, deactivate. */
@@ -34,6 +38,8 @@ public class EmployesController {
     @FXML private Label valeurAdministratif;
     @FXML private Label valeurContrats;
     @FXML private TextField recherche;
+    @FXML private ComboBox<Poste> filtrePoste;
+    @FXML private ComboBox<Boolean> filtreStatut;
     @FXML private TableView<Employe> table;
     @FXML private TableColumn<Employe, Employe> colNom;
     @FXML private TableColumn<Employe, Employe> colIdentite;
@@ -94,11 +100,10 @@ public class EmployesController {
             }
         });
 
-        FilteredList<Employe> filtres = new FilteredList<>(donnees);
-        recherche.textProperty().addListener((obs, ancien, requete) ->
-                filtres.setPredicate(e -> Recherche.correspond(requete, e.getNom(), e.getPrenom(), e.getMatricule(),
-                        e.getCin(), e.getCnss(), e.getPoste().getLibelle())));
-        SortedList<Employe> tries = new SortedList<>(filtres);
+        filtrer();
+        installerMenuContextuel();
+
+        SortedList<Employe> tries = new SortedList<>(donnees);
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
 
@@ -106,6 +111,65 @@ public class EmployesController {
             RhUi.masquer(boutonAjouter);
         }
         rafraichir();
+    }
+
+    /** The two filters: "Tous" is the null value; any change refreshes the table through the service. */
+    private void filtrer() {
+        filtrePoste.getItems().add(null);
+        filtrePoste.getItems().addAll(Poste.values());
+        filtrePoste.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Poste poste) {
+                return poste == null ? "Tous" : poste.getLibelle();
+            }
+
+            @Override
+            public Poste fromString(String texte) {
+                return null;
+            }
+        });
+        filtrePoste.setValue(null);
+
+        filtreStatut.getItems().addAll(null, Boolean.TRUE, Boolean.FALSE);
+        filtreStatut.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Boolean actif) {
+                return actif == null ? "Tous" : actif ? "Actif" : "Désactivé";
+            }
+
+            @Override
+            public Boolean fromString(String texte) {
+                return null;
+            }
+        });
+        filtreStatut.setValue(null);
+
+        recherche.textProperty().addListener((obs, ancien, texte) -> rafraichir());
+        filtrePoste.valueProperty().addListener((obs, ancien, poste) -> rafraichir());
+        filtreStatut.valueProperty().addListener((obs, ancien, actif) -> rafraichir());
+    }
+
+    /** Right-click on a row: "Modifier" and "Désactiver", the same two actions as the row buttons. */
+    private void installerMenuContextuel() {
+        table.setRowFactory(t -> {
+            TableRow<Employe> ligne = new TableRow<>();
+            ContextMenu menu = new ContextMenu();
+            menu.setOnShowing(e -> {
+                Employe employe = ligne.getItem();
+                if (employe == null || RhUi.lectureSeule()) {
+                    menu.getItems().clear();
+                    return;
+                }
+                MenuItem modifier = new MenuItem("Modifier");
+                modifier.setOnAction(a -> ouvrirFormulaire(employe));
+                MenuItem desactiver = new MenuItem("Désactiver");
+                desactiver.setDisable(!employe.isActif());
+                desactiver.setOnAction(a -> desactiver(employe));
+                menu.getItems().setAll(modifier, desactiver);
+            });
+            ligne.emptyProperty().addListener((obs, avant, vide) -> ligne.setContextMenu(vide ? null : menu));
+            return ligne;
+        });
     }
 
     @FXML
@@ -135,7 +199,7 @@ public class EmployesController {
     }
 
     private void rafraichir() {
-        donnees.setAll(service.lister());
+        donnees.setAll(service.rechercher(recherche.getText(), filtrePoste.getValue(), filtreStatut.getValue()));
         table.refresh(); // the licence column is read from another service
         EmployeService.Effectifs e = service.effectifs();
         valeurChauffeurs.setText(String.valueOf(e.chauffeursActifs()));

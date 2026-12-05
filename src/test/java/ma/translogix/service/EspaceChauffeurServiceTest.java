@@ -2,11 +2,13 @@ package ma.translogix.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import ma.translogix.dao.memory.InMemoryClientDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
 import ma.translogix.model.Client;
@@ -51,6 +53,30 @@ class EspaceChauffeurServiceTest {
         List<Long> vues = espace.mesMissions().stream().map(Mission::getId).toList();
 
         assertEquals(List.of(a2.getId(), a1.getId()), vues); // his mission on the road first
+    }
+
+    @Test
+    void sansMissionTousLesCompteursSontAZeroDansLOrdreMetier() {
+        Map<StatutMission, Long> parStatut = espace.missionsParStatut();
+
+        assertEquals(List.of(StatutMission.PLANIFIEE, StatutMission.EN_COURS, StatutMission.LIVREE,
+                StatutMission.FACTUREE, StatutMission.ANNULEE), List.copyOf(parStatut.keySet()));
+        assertTrue(parStatut.values().stream().allMatch(nombre -> nombre == 0L));
+    }
+
+    @Test
+    void compteLesMissionsParStatut() {
+        flotte.planifiee(client);
+        flotte.planifiee(client);
+        flotte.livree(client);
+
+        Map<StatutMission, Long> parStatut = espace.missionsParStatut();
+
+        assertEquals(2L, parStatut.get(StatutMission.PLANIFIEE));
+        assertEquals(1L, parStatut.get(StatutMission.LIVREE));
+        assertEquals(0L, parStatut.get(StatutMission.EN_COURS));
+        assertEquals(0L, parStatut.get(StatutMission.FACTUREE));
+        assertEquals(0L, parStatut.get(StatutMission.ANNULEE));
     }
 
     @Test

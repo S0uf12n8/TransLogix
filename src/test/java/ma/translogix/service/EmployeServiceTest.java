@@ -212,6 +212,43 @@ class EmployeServiceTest {
         assertEquals(List.of(0L, 0L, 0L, 0L), nombres(service.employesParPoste()));
     }
 
+    @Test
+    void rechercherFiltreParTexteSurNomCinOuMatricule() {
+        Employe alpha = creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+
+        assertEquals(List.of("Alpha"), noms(service.rechercher("alph", null, null)));
+        assertEquals(List.of("Alpha"), noms(service.rechercher("TEST-0001", null, null)));
+        assertEquals(List.of("Alpha"), noms(service.rechercher(alpha.getMatricule(), null, null)));
+        assertEquals(2, service.rechercher("  ", null, null).size());
+    }
+
+    @Test
+    void rechercherFiltreParPoste() {
+        creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+
+        assertEquals(List.of("Alpha"), noms(service.rechercher(null, Poste.CHAUFFEUR, null)));
+        assertEquals(List.of("Beta"), noms(service.rechercher(null, Poste.MECANICIEN, null)));
+        assertTrue(service.rechercher(null, Poste.AGENT_DEPOT, null).isEmpty());
+    }
+
+    @Test
+    void rechercherCombineTextePosteEtStatut() {
+        creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
+        Employe beta = creer("Beta", "TEST-0002", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
+        creer("Gamma", "TEST-0003", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+        service.desactiver(beta.getId());
+
+        assertEquals(List.of("Alpha"), noms(service.rechercher("a", Poste.CHAUFFEUR, true)));
+        assertEquals(List.of("Beta"), noms(service.rechercher("b", Poste.CHAUFFEUR, false)));
+        assertTrue(service.rechercher("gamma", Poste.CHAUFFEUR, null).isEmpty());
+    }
+
+    private static List<String> noms(List<Employe> employes) {
+        return employes.stream().map(Employe::getNom).toList();
+    }
+
     private static List<Long> nombres(List<EmployeService.Part> parts) {
         return parts.stream().map(EmployeService.Part::nombre).toList();
     }

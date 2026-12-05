@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import ma.translogix.dao.AuditDao;
+import ma.translogix.dao.ClientDao;
 import ma.translogix.dao.CongeDao;
 import ma.translogix.dao.DocumentConformiteDao;
 import ma.translogix.dao.EmployeDao;
@@ -14,6 +15,7 @@ import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
 import ma.translogix.dao.jdbc.JdbcAuditDao;
+import ma.translogix.dao.jdbc.JdbcClientDao;
 import ma.translogix.dao.jdbc.JdbcCongeDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
@@ -96,7 +98,8 @@ public final class AppContext {
     private static final CongeService CONGE_SERVICE =
             new CongeService(CONGE_DAO, EMPLOYE_SERVICE, Clock.systemDefaultZone());
     // Comptable module ([C2], [C3]): in memory until the JDBC DAOs of [C5] exist.
-    private static final InMemoryClientDao CLIENT_DAO = new InMemoryClientDao();
+    private static final ClientDao CLIENT_DAO = PERSISTANCE.connexion()
+            .<ClientDao>map(JdbcClientDao::new).orElseGet(InMemoryClientDao::new);
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
     // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
@@ -270,6 +273,9 @@ public final class AppContext {
 
     /** Demo clients from contable.html (names, ICE, phones). */
     private static void semerClients() {
+        if (!CLIENT_SERVICE.lister().isEmpty()) {
+            return;
+        }
         CLIENT_SERVICE.creer("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
                 null, "Zone industrielle Ain Sebaa, Casablanca", Client.DELAI_PAR_DEFAUT);
         CLIENT_SERVICE.creer("Atlas Prime Transports", "002136985000047", "0537 72 64 11",
