@@ -20,6 +20,7 @@ import javafx.scene.control.TextField;
 import ma.translogix.controller.chauffeur.Rows.HistoryRow;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
+import ma.translogix.util.Navigator;
 
 /** Section 12 : Historique des missions (recherche + filtre de statut). */
 public class HistoryController {
@@ -38,6 +39,9 @@ public class HistoryController {
     private void initialize() {
         histStatus.setItems(FXCollections.observableArrayList("Tous les statuts", "Terminé", "Annulée"));
         histStatus.getSelectionModel().selectFirst();
+        // Le graphique du tableau de bord ouvre l'historique sur « Terminé » ou « Annulée » (onAction filtre).
+        Navigator.filtre("chauffeur/history.fxml", String.class).filter(histStatus.getItems()::contains)
+                .ifPresent(histStatus::setValue);
 
         TableUtil.text(colRef, r -> r.ref, "cell-bold800");
         TableUtil.node(colRoute, r -> MissionsController.route(r.from, r.to));

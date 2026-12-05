@@ -1,25 +1,24 @@
 package ma.translogix.controller.chauffeur;
 
 import java.util.Map;
-import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.chart.PieChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
+import ma.translogix.util.Navigator;
 
 /** Section 1 : Tableau de bord. */
 public class DashboardController {
+    private static final String HISTORIQUE = "chauffeur/history.fxml";
+
     @FXML private StackPane bannerPane;
     @FXML private ProgressBar tripProgressBar, kpiDoneBar;
     @FXML private Label greetingLabel, bannerSubLabel, activeOrderLabel, bannerFrom, bannerTo,
@@ -136,27 +135,18 @@ public class DashboardController {
             long pourcent = total == 0 ? 0 : Math.round(nombre * 100.0 / total);
             String detail = entree.getKey().getLibelle() + " : " + nombre
                     + (nombre > 1 ? " missions" : " mission") + ", " + pourcent + " %";
-            quandAffiche(tranche.nodeProperty(), noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            switch (entree.getKey()) {
+                // Missions passées : l'historique, déjà filtré ; missions à venir ou en cours : « Mes missions ».
+                case LIVREE, FACTUREE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
+                        "Clic : voir dans l'historique", () -> Navigator.ouvrir(HISTORIQUE, "Terminé"));
+                case ANNULEE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
+                        "Clic : voir dans l'historique", () -> Navigator.ouvrir(HISTORIQUE, "Annulée"));
+                default -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
+                        "Clic : voir mes missions", () -> Navigator.ouvrir("chauffeur/missions.fxml"));
+            }
         }
         statutsVides.setVisible(total == 0);
         statutsVides.setManaged(total == 0);
-    }
-
-    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
-            }
-        });
     }
 
     private static String cmr(MissionData m) {
