@@ -1,5 +1,8 @@
 package ma.translogix.util;
 
+import java.util.Objects;
+import java.util.Optional;
+
 /**
  * Single entry point for moving between pages. The shell registers itself as the host at startup;
  * pages call Navigator.ouvrir("rh/conformite.fxml") and never use FXMLLoader to navigate.
@@ -19,7 +22,12 @@ public final class Navigator {
         void signalerNonLivre(String fxml);
     }
 
+    /** A page asked with a filter (see ouvrir(fxml, filtre)). */
+    private record Demande(String fxml, Object filtre) {
+    }
+
     private static Hote hote;
+    private static Demande demande;
 
     private Navigator() {
     }
@@ -57,6 +65,32 @@ public final class Navigator {
         }
         courant.signalerNonLivre(chemin);
         return false;
+    }
+
+    /**
+     * Opens a page already filtered, e.g. ("dispatcher/missions.fxml", "En cours") from a dashboard chart.
+     * The page reads the filter with filtre(…) in its initialize(); it is dropped as soon as the page is shown
+     * (or failed), so the same page opened later from the menu is not filtered.
+     */
+    public static boolean ouvrir(String fxml, Object filtre) {
+        synchronized (Navigator.class) {
+            demande = new Demande(fxml == null ? null : fxml.trim(), filtre);
+        }
+        try {
+            return ouvrir(fxml);
+        } finally {
+            synchronized (Navigator.class) {
+                demande = null;
+            }
+        }
+    }
+
+    /** The filter given to ouvrir(fxml, filtre) for this page, while it loads, if it has the expected type. */
+    public static synchronized <T> Optional<T> filtre(String fxml, Class<T> type) {
+        if (demande == null || !Objects.equals(demande.fxml(), fxml) || !type.isInstance(demande.filtre())) {
+            return Optional.empty();
+        }
+        return Optional.of(type.cast(demande.filtre()));
     }
 
     public static boolean existe(String fxml) {

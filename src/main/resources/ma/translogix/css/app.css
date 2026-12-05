@@ -627,6 +627,27 @@
     -fx-text-fill: #172033;
 }
 
+/* =========================== GRAPHIQUES INTERACTIFS (controller/common/GraphiqueInteractif) ===========================
+   Every bar and slice of every chart: raised under the mouse; while a click filters the list,
+   the chosen one stays raised and the others fade. Pseudo-classes only: the charts rewrite the
+   style classes of their bars and slices whenever data is added. */
+.chart-bar:interactif:hover,
+.chart-pie:interactif:hover {
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.40), 12, 0.2, 0, 2);
+}
+.chart-bar:interactif:selectionnee,
+.chart-pie:interactif:selectionnee {
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.55), 14, 0.3, 0, 3);
+}
+.chart-bar:interactif:attenuee,
+.chart-pie:interactif:attenuee {
+    -fx-opacity: 0.35;
+}
+.chart-bar:interactif:attenuee:hover,
+.chart-pie:interactif:attenuee:hover {
+    -fx-opacity: 0.7;
+}
+
 /* "Dernières actions" rows */
 .audit-row {
     -fx-padding: 8 2;
