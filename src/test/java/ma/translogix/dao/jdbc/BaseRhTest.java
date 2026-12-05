@@ -16,6 +16,7 @@ final class BaseRhTest {
     static ConnexionBase prete() {
         ConnexionBase base = BaseDeTest.prete();
         try (Connection c = base.ouvrir(); Statement st = c.createStatement()) {
+            st.execute("DELETE FROM conges");
             st.execute("DELETE FROM documents_conformite");
             st.execute("DELETE FROM employes");
         } catch (SQLException e) {

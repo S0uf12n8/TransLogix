@@ -66,15 +66,19 @@ public class CongeService {
         if (jours == 0) {
             throw new ValidationException("La période ne contient aucun jour ouvré.");
         }
-        boolean chevauche = dao.findByEmploye(employeId).stream()
-                .filter(d -> d.getStatut() == StatutConge.APPROUVE)
-                .anyMatch(d -> !dateFin.isBefore(d.getDateDebut()) && !dateDebut.isAfter(d.getDateFin()));
-        if (chevauche) {
+        if (chevaucheUnCongeApprouve(employeId, dateDebut, dateFin, null)) {
             throw new ValidationException("Cet employé est déjà en congé approuvé sur cette période.");
         }
         DemandeConge demande = new DemandeConge(null, employeId, type, dateDebut, dateFin, jours,
                 StatutConge.EN_ATTENTE, vide(motif) ? null : motif.trim(), LocalDate.now(clock));
         return dao.save(demande);
+    }
+
+    private boolean chevaucheUnCongeApprouve(Long employeId, LocalDate debut, LocalDate fin, Long idAIgnorer) {
+        return dao.findByEmploye(employeId).stream()
+                .filter(d -> d.getStatut() == StatutConge.APPROUVE)
+                .filter(d -> !d.getId().equals(idAIgnorer))
+                .anyMatch(d -> !fin.isBefore(d.getDateDebut()) && !debut.isAfter(d.getDateFin()));
     }
 
     public void approuver(Long id) {
@@ -100,6 +104,11 @@ public class CongeService {
         DemandeConge demande = trouver(id);
         if (demande.getStatut() != StatutConge.EN_ATTENTE) {
             throw new ValidationException("Seules les demandes en attente peuvent être traitées.");
+        }
+        if (nouveau == StatutConge.APPROUVE
+                && chevaucheUnCongeApprouve(demande.getEmployeId(), demande.getDateDebut(), demande.getDateFin(),
+                        demande.getId())) {
+            throw new ValidationException("Cet employé est déjà en congé approuvé sur cette période.");
         }
         demande.setStatut(nouveau);
         dao.update(demande);
