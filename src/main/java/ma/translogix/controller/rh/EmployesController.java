@@ -28,6 +28,7 @@ import ma.translogix.model.TypeDocument;
 import ma.translogix.service.ConformiteService;
 import ma.translogix.service.EmployeService;
 import ma.translogix.util.Formats;
+import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
 /** "Chauffeurs & Employés" ([M3]): staff register, live search, add / edit in a dialog, deactivate. */
@@ -101,6 +102,8 @@ public class EmployesController {
         });
 
         filtrer();
+        // The RH dashboard's "postes" chart opens this page on the clicked job.
+        Navigator.filtre("rh/employes.fxml", Poste.class).ifPresent(filtrePoste::setValue);
         installerMenuContextuel();
 
         SortedList<Employe> tries = new SortedList<>(donnees);
