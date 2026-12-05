@@ -12,6 +12,7 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Poste;
 import ma.translogix.model.TypeContrat;
+import ma.translogix.util.Recherche;
 import ma.translogix.util.ValidationException;
 
 /**
@@ -53,6 +54,19 @@ public class EmployeService {
 
     public List<Employe> listerParPoste(Poste poste) {
         return dao.findByPoste(poste);
+    }
+
+    /**
+     * Staff-register search: every non-null criterion must match. {@code texte} is searched in the
+     * name, the CIN and the matricule (case and accents ignored); {@code poste} and {@code actif}
+     * narrow the register. All criteria null returns the whole register, like {@link #lister()}.
+     */
+    public List<Employe> rechercher(String texte, Poste poste, Boolean actif) {
+        return dao.findAll().stream()
+                .filter(e -> poste == null || e.getPoste() == poste)
+                .filter(e -> actif == null || e.isActif() == actif)
+                .filter(e -> Recherche.correspond(texte, e.getNom(), e.getPrenom(), e.getCin(), e.getMatricule()))
+                .toList();
     }
 
     public Employe trouver(Long id) {
