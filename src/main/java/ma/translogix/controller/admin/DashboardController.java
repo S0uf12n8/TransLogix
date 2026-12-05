@@ -6,15 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
@@ -24,7 +19,6 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -34,12 +28,14 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.Imprimable;
 import ma.translogix.model.EvenementAudit;
 import ma.translogix.model.ResultatAudit;
 import ma.translogix.service.AuditService;
 import ma.translogix.service.DashboardService;
+import ma.translogix.service.MissionService;
 import ma.translogix.service.Rapport;
 import ma.translogix.util.Formats;
 import ma.translogix.util.Navigator;
@@ -70,6 +66,15 @@ public class DashboardController implements Imprimable {
     /** Bar colours of "État de la flotte", in the order of DashboardService.etatFlotte(). */
     private static final List<String> CLASSES_FLOTTE =
             List.of("flotte-mission", "flotte-disponible", "flotte-maintenance");
+
+    /**
+     * A bar of "État de la flotte" opens "Suivi Flotte" on the matching slice of its availability chart.
+     * That chart has no maintenance-only slice: "En maintenance" opens "Indisponibles" (maintenance + out of service).
+     */
+    private static final Map<String, String> TRANCHES_FLOTTE = Map.of(
+            "En mission", MissionService.EN_MISSION,
+            "Disponible", MissionService.DISPONIBLES,
+            "En maintenance", MissionService.INDISPONIBLES);
 
     /** Per alert level: row style, icon style, icon drawing. */
     private static final Map<DashboardService.Niveau, String[]> STYLES_ALERTE = Map.of(
@@ -255,14 +260,13 @@ public class DashboardController implements Imprimable {
             total += m.montantMad();
             XYChart.Data<String, Number> point = new XYChart.Data<>(m.mois().format(MOIS), m.montantMad());
             serie.getData().add(point);
-            boolean courant = i == mois.size() - 1;
-            String detail = m.mois().format(MOIS_LONG) + " : " + mad(m.montantMad());
-            quandAffiche(point.nodeProperty(), noeud -> {
-                Tooltip.install(noeud, new Tooltip(detail));
-                if (courant) {
-                    noeud.getStyleClass().add("barre-courante"); // current month in navy
-                }
-            });
+            if (i == mois.size() - 1) {
+                GraphiqueInteractif.quandAffiche(point.nodeProperty(), // current month in navy
+                        noeud -> noeud.getStyleClass().add("barre-courante"));
+            }
+            GraphiqueInteractif.cliquable(point.nodeProperty(),
+                    m.mois().format(MOIS_LONG) + " : " + mad(m.montantMad()),
+                    "Clic : voir les factures de ce mois", () -> Navigator.ouvrir("comptable/factures.fxml", m.mois()));
         }
         axeCa.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeCa) {
             @Override
@@ -281,7 +285,8 @@ public class DashboardController implements Imprimable {
             graphiqueMissions.getData().add(tranche);
             long pourcent = total == 0 ? 0 : Math.round(part.nombre() * 100.0 / total);
             String detail = part.libelle() + " : " + part.nombre() + " mission(s), " + pourcent + " %";
-            quandAffiche(tranche.nodeProperty(), noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail, "Clic : voir ces missions",
+                    () -> Navigator.ouvrir("dispatcher/missions.fxml", part.libelle()));
         }
         sousTitreMissions.setText(total + " missions · cycle de vie" + suffixeDemo());
     }
@@ -310,11 +315,10 @@ public class DashboardController implements Imprimable {
             XYChart.Data<Number, String> barre = new XYChart.Data<>(etat.nombre(), etat.libelle());
             serie.getData().add(barre);
             String classe = i < CLASSES_FLOTTE.size() ? CLASSES_FLOTTE.get(i) : "flotte-autre";
-            String detail = etat.libelle() + " : " + etat.nombre() + " véhicule(s)";
-            quandAffiche(barre.nodeProperty(), noeud -> {
-                noeud.getStyleClass().add(classe);
-                Tooltip.install(noeud, new Tooltip(detail));
-            });
+            GraphiqueInteractif.quandAffiche(barre.nodeProperty(), noeud -> noeud.getStyleClass().add(classe));
+            GraphiqueInteractif.cliquable(barre.nodeProperty(), etat.libelle() + " : " + etat.nombre() + " véhicule(s)",
+                    "Clic : voir ces véhicules",
+                    () -> Navigator.ouvrir("dispatcher/flotte.fxml", TRANCHES_FLOTTE.get(etat.libelle())));
         }
         sousTitreFlotte.setText(total + " véhicules" + suffixeDemo());
     }
@@ -391,23 +395,6 @@ public class DashboardController implements Imprimable {
 
     private String suffixeDemo() {
         return service.estDemo() ? " · Données de démonstration" : "";
-    }
-
-    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
-            }
-        });
     }
 
     private static String mad(long montant) {
