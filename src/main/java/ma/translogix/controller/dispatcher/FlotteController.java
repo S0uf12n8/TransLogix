@@ -15,14 +15,16 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.GraphiqueInteractif;
+import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.StatutVehicule;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.MissionService;
 import ma.translogix.service.VehiculeService;
+import ma.translogix.util.Navigator;
 import ma.translogix.util.Recherche;
 
 /** "Suivi Flotte" ([H3]): vehicles, their mission in progress, add / edit / change status. */
@@ -48,9 +50,15 @@ public class FlotteController {
     @FXML private PieChart graphiqueDisponibilite;
     @FXML private Label sousTitreDisponibilite;
 
+    /** This page, as the Gérant's dashboard opens it with an availability slice to filter on. */
+    private static final String PAGE = "dispatcher/flotte.fxml";
+
     private final VehiculeService service = AppContext.vehiculeService();
     private final MissionService missions = AppContext.missionService();
     private final ObservableList<Ligne> donnees = FXCollections.observableArrayList();
+    private final FilteredList<Ligne> filtres = new FilteredList<>(donnees);
+    /** Slice chosen on the availability chart (or given by the dashboard): the table shows only those trucks. */
+    private final SelectionGraphique<String> selectionDisponibilite = new SelectionGraphique<>();
 
     @FXML
     private void initialize() {
@@ -70,17 +78,26 @@ public class FlotteController {
                 new DispatcherUi.Lien("Modifier", "link-blue", () -> ouvrirFormulaire(l.vehicule())),
                 new DispatcherUi.Lien("Changer statut", "link-orange", () -> changerStatut(l.vehicule())))));
 
-        FilteredList<Ligne> filtres = new FilteredList<>(donnees);
-        recherche.textProperty().addListener((obs, ancien, requete) ->
-                filtres.setPredicate(l -> Recherche.correspond(requete, l.vehicule().getMatricule(),
-                        l.vehicule().getMarque(), l.vehicule().getModele(),
-                        l.mission().map(Mission::getReference).orElse(null))));
+        recherche.textProperty().addListener((obs, ancien, requete) -> appliquerFiltres());
+        Navigator.filtre(PAGE, String.class).ifPresent(selectionDisponibilite.valeurProperty()::set);
+        selectionDisponibilite.valeurProperty().addListener((obs, avant, tranche) -> appliquerFiltres());
+        appliquerFiltres();
         table.setItems(filtres);
 
         if (DispatcherUi.lectureSeule()) {
             DispatcherUi.masquer(boutonAjouter);
         }
         rafraichir();
+    }
+
+    /** Search box and chosen slice together; a truck's slice comes from the same rule as the pie chart. */
+    private void appliquerFiltres() {
+        String requete = recherche.getText();
+        String tranche = selectionDisponibilite.getValeur();
+        filtres.setPredicate(l -> (tranche == null
+                || tranche.equals(MissionService.disponibilite(l.vehicule().getStatut(), l.mission().isPresent())))
+                && Recherche.correspond(requete, l.vehicule().getMatricule(), l.vehicule().getMarque(),
+                        l.vehicule().getModele(), l.mission().map(Mission::getReference).orElse(null)));
     }
 
     @FXML
@@ -155,8 +172,8 @@ public class FlotteController {
             graphiqueDisponibilite.getData().add(tranche);
             long pourcent = total == 0 ? 0 : Math.round(nombre * 100.0 / total);
             String detail = partie.libelle() + " : " + nombre + " camion(s), " + pourcent + " %";
-            DispatcherUi.quandAffiche(tranche.nodeProperty(),
-                    noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            GraphiqueInteractif.selectionnable(tranche.nodeProperty(), detail, partie.libelle(),
+                    selectionDisponibilite);
         }
         sousTitreDisponibilite.setText(total + (total > 1 ? " camions" : " camion") + " · disponibilité");
     }
