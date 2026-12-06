@@ -17,6 +17,8 @@ import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
 import ma.translogix.model.Poste;
 import ma.translogix.model.TypeContrat;
+import ma.translogix.dao.memory.InMemoryCongeDao;
+import ma.translogix.service.CongeService;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.EmployeService;
 import ma.translogix.service.EspaceChauffeurService;
@@ -58,7 +60,8 @@ final class ChauffeurDonnees {
         VehiculeService vehicules = new VehiculeService(vehiculeDao);
         vehiculeId = vehicules.creer("11111-A-1", "Volvo", "FH", new BigDecimal("26")).getId();
 
-        missions = new MissionService(missionDao, vehiculeDao, employes, clients, HORLOGE);
+        missions = new MissionService(missionDao, vehiculeDao, employes, clients,
+                new CongeService(new InMemoryCongeDao(), employes, HORLOGE), HORLOGE);
         alpha = nouveauChauffeur("Alpha");
         beta = nouveauChauffeur("Beta");
         employes.lierCompte(alpha.getId(), COMPTE_ALPHA);
