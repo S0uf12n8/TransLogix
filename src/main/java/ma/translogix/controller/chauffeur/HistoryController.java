@@ -19,12 +19,12 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import ma.translogix.AppContext;
 import ma.translogix.controller.chauffeur.Rows.HistoryRow;
 import ma.translogix.controller.common.ExportRapport;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
+import ma.translogix.service.EspaceChauffeurService;
 import ma.translogix.service.Rapport;
 import ma.translogix.util.Navigator;
 
@@ -47,7 +47,7 @@ public class HistoryController {
     private void initialize() {
         List<String> statuts = new ArrayList<>();
         statuts.add(TOUS_LES_STATUTS);
-        for (StatutMission statut : StatutMission.values()) {
+        for (StatutMission statut : EspaceChauffeurService.STATUTS_HISTORIQUE) { // Livrée, Facturée, Annulée
             statuts.add(statut.getLibelle());
         }
         histStatus.setItems(FXCollections.observableArrayList(statuts));
@@ -87,15 +87,19 @@ public class HistoryController {
         }, r -> EspaceChauffeurUi.get().openMissionDetail(r.ref));
     }
 
-    /** Recharge la table depuis le service en appliquant tous les critères non nuls. */
+    /**
+     * Filtre les missions déjà chargées par l'espace chauffeur (aucune requête à la base, même à chaque
+     * frappe) ; les noms de clients viennent du même cache.
+     */
     public void refresh() {
         EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
         List<Mission> toutes = ctx.missions();
-        List<Mission> filtrees = AppContext.espaceChauffeurService().rechercherHistorique(
+        List<Mission> filtrees = EspaceChauffeurService.rechercherHistorique(toutes,
                 histSearch == null ? null : histSearch.getText(),
                 statutSelectionne(),
                 histDu == null ? null : histDu.getValue(),
-                histAu == null ? null : histAu.getValue());
+                histAu == null ? null : histAu.getValue(),
+                ctx::clientName);
 
         List<HistoryRow> resultat = new ArrayList<>();
         filtrees.stream()
