@@ -4,8 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +80,44 @@ class EspaceChauffeurServiceTest {
         assertEquals(0L, parStatut.get(StatutMission.EN_COURS));
         assertEquals(0L, parStatut.get(StatutMission.FACTUREE));
         assertEquals(0L, parStatut.get(StatutMission.ANNULEE));
+    }
+
+    @Test
+    void rechercheHistoriqueParTexteSurReferenceOuVille() {
+        Mission casablancaRabat = flotte.planifiee(client);
+        Mission autre = flotte.planifiee(client);
+        flotte.missions.modifier(autre.getId(), client, autre.getVehiculeId(), autre.getChauffeurId(),
+                "Agadir", "Marrakech", autre.getCargaison(), autre.getPoidsTonnes(),
+                autre.getDateDebut(), autre.getDateFin());
+
+        List<Mission> trouvees = espace.rechercherHistorique("rabat", null, null, null);
+
+        assertEquals(List.of(casablancaRabat.getId()), trouvees.stream().map(Mission::getId).toList());
+    }
+
+    @Test
+    void rechercheHistoriqueParStatut() {
+        flotte.planifiee(client);
+        Mission livree = flotte.livree(client);
+
+        List<Mission> trouvees = espace.rechercherHistorique(null, StatutMission.LIVREE, null, null);
+
+        assertEquals(List.of(livree.getId()), trouvees.stream().map(Mission::getId).toList());
+    }
+
+    @Test
+    void rechercheHistoriqueParPlageDeDates() {
+        Mission premiere = flotte.planifiee(client); // 2026-01-05 08:00
+        Mission deuxieme = flotte.planifiee(client); // 2026-01-05 11:00
+        // Mission hors plage : autre jour (le lendemain), créée directement pour rester discriminante.
+        flotte.missions.creer(client, premiere.getVehiculeId(), flotte.chauffeur.getId(),
+                "Tanger", "Fes", "Palettes", new BigDecimal("8"),
+                LocalDateTime.of(2026, 1, 6, 8, 0), LocalDateTime.of(2026, 1, 6, 10, 0));
+
+        List<Mission> trouvees = espace.rechercherHistorique(null, null,
+                LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 5));
+
+        assertEquals(List.of(premiere.getId(), deuxieme.getId()), trouvees.stream().map(Mission::getId).toList());
     }
 
     @Test
