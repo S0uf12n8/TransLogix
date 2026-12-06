@@ -178,4 +178,30 @@ class CongeServiceTest {
         assertEquals(0, CongeService.compterJoursOuvres(SAMEDI, DIMANCHE));
         assertEquals(1, CongeService.compterJoursOuvres(VENDREDI, DIMANCHE));
     }
+
+    @Test
+    void approuverUneDemandeQuiChevaucheUnCongeApprouveEstRefuse() {
+        Employe e = employe("Alpha", "test-0001");
+        DemandeConge premiere = demander(e, LUNDI, VENDREDI);
+        DemandeConge seconde = demander(e, VENDREDI, LUNDI_SUIVANT);
+
+        service.approuver(premiere.getId());
+        ValidationException ex = assertThrows(ValidationException.class, () -> service.approuver(seconde.getId()));
+
+        assertEquals("Cet employé est déjà en congé approuvé sur cette période.", ex.getMessage());
+        assertEquals(StatutConge.EN_ATTENTE, service.lister().get(1).getStatut());
+    }
+
+    @Test
+    void approuverUneDemandeSansChevauchementReussit() {
+        Employe e = employe("Alpha", "test-0001");
+        DemandeConge premiere = demander(e, LUNDI, VENDREDI);
+        DemandeConge seconde = demander(e, LUNDI_SUIVANT, LocalDate.of(2026, 11, 27));
+
+        service.approuver(premiere.getId());
+        service.approuver(seconde.getId());
+
+        assertEquals(StatutConge.APPROUVE, service.lister().get(1).getStatut());
+        assertEquals(0, service.aValider());
+    }
 }

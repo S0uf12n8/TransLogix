@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.PieChart?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.effect.*?>
 <?import javafx.scene.layout.*?>
@@ -304,6 +305,20 @@
             </StackPane>
          </children>
       </GridPane>
+
+      <!-- Mes missions par statut : camembert alimenté par EspaceChauffeurService -->
+      <VBox spacing="16.0" styleClass="panel, p-5">
+         <children>
+            <VBox spacing="3.0">
+               <children>
+                  <Label styleClass="h3" text="Mes missions par statut" />
+                  <Label styleClass="section-sub" text="Répartition réelle des missions qui vous sont affectées." />
+               </children>
+            </VBox>
+            <PieChart fx:id="graphiqueStatuts" animated="false" labelsVisible="false" legendVisible="true" prefHeight="280.0" styleClass="dashboard-chart" />
+            <Label fx:id="statutsVides" managed="false" styleClass="section-sub" text="Aucune mission pour le moment." visible="false" />
+         </children>
+      </VBox>
 
       <!-- Commandes rapides -->
       <VBox spacing="16.0" styleClass="panel, p-5">

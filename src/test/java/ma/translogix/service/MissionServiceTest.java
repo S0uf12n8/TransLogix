@@ -13,6 +13,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import ma.translogix.dao.CritereMission;
 import ma.translogix.dao.memory.InMemoryClientDao;
+import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
 import ma.translogix.dao.memory.InMemoryMissionDao;
@@ -23,6 +24,7 @@ import ma.translogix.model.Mission;
 import ma.translogix.model.Poste;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.StatutVehicule;
+import ma.translogix.model.TypeConge;
 import ma.translogix.model.TypeContrat;
 import ma.translogix.model.Vehicule;
 import ma.translogix.util.ValidationException;
@@ -37,6 +39,7 @@ class MissionServiceTest {
 
     private VehiculeService vehicules;
     private EmployeService employes;
+    private CongeService conges;
     private MissionService service;
     private Long client;
     private Vehicule camion1;
@@ -50,7 +53,8 @@ class MissionServiceTest {
         vehicules = new VehiculeService(vehiculeDao);
         employes = new EmployeService(new InMemoryEmployeDao(), HORLOGE);
         ClientService clients = new ClientService(new InMemoryClientDao(), new InMemoryFactureDao());
-        service = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients, HORLOGE);
+        conges = new CongeService(new InMemoryCongeDao(), employes, HORLOGE);
+        service = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients, conges, HORLOGE);
 
         client = clients.creer("Client Test", null, null, null, null, Client.DELAI_PAR_DEFAUT).getId();
         camion1 = vehicules.creer("11111-A-1", "Volvo", "FH", new BigDecimal("26"));
@@ -108,6 +112,53 @@ class MissionServiceTest {
                 BigDecimal.ONE, H8.withHour(6), H8);
         assertEquals("TRJ-9082", suivante.getReference());
         assertEquals("TRJ-9083", precedente.getReference());
+    }
+
+    /** A leave request of chauffeur1, approved when asked (issue #90, scenario case 18). */
+    private void conge(LocalDate debut, LocalDate fin, boolean approuve) {
+        Long id = conges.creer(chauffeur1.getId(), TypeConge.PAYE, debut, fin, null).getId();
+        if (approuve) {
+            conges.approuver(id);
+        }
+    }
+
+    @Test
+    void refuseUnChauffeurEnCongeApprouve() {
+        conge(LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 18), true);
+        ValidationException e = assertThrows(ValidationException.class, () -> creer(camion1, chauffeur1, 8, 12));
+        assertEquals("Le chauffeur Test Alpha est en congé approuvé du 16/11/2026 au 18/11/2026 : "
+                + "il ne peut pas être affecté.", e.getMessage());
+    }
+
+    @Test
+    void unCongeQuiFinitLaVeilleNeBloquePas() {
+        conge(LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 16), true);
+        assertEquals(StatutMission.PLANIFIEE, creer(camion1, chauffeur1, 8, 12).getStatut());
+    }
+
+    @Test
+    void uneMissionQuiFinitAMinuitAvantLeCongeEstAcceptee() {
+        conge(LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 20), true);
+        Mission m = service.creer(client, camion1.getId(), chauffeur1.getId(), "Casablanca", "Rabat", null,
+                BigDecimal.ONE, H8.withHour(20), LocalDate.of(2026, 11, 18).atStartOfDay());
+        assertEquals(StatutMission.PLANIFIEE, m.getStatut());
+    }
+
+    @Test
+    void unCongeEnAttenteOuRefuseNeBloquePas() {
+        conge(LocalDate.of(2026, 11, 17), LocalDate.of(2026, 11, 17), false);
+        Long refuse = conges.creer(chauffeur1.getId(), TypeConge.PAYE, LocalDate.of(2026, 11, 16),
+                LocalDate.of(2026, 11, 18), null).getId();
+        conges.refuser(refuse);
+        assertEquals(StatutMission.PLANIFIEE, creer(camion1, chauffeur1, 8, 12).getStatut());
+    }
+
+    @Test
+    void assignerRefuseAussiUnChauffeurEnConge() {
+        conge(LocalDate.of(2026, 11, 17), LocalDate.of(2026, 11, 17), true);
+        Mission m = creer(camion1, chauffeur2, 8, 12);
+        assertThrows(ValidationException.class, () -> service.assigner(m.getId(), camion1.getId(), chauffeur1.getId()));
+        assertEquals(chauffeur2.getId(), service.trouver(m.getId()).getChauffeurId());
     }
 
     @Test

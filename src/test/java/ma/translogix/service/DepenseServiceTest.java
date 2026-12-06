@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import ma.translogix.dao.memory.InMemoryAuditDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
+import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryDepenseDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
@@ -48,7 +49,8 @@ class DepenseServiceTest {
         VehiculeService vehicules = new VehiculeService(vehiculeDao);
         employes = new EmployeService(new InMemoryEmployeDao(), HORLOGE);
         ClientService clients = new ClientService(new InMemoryClientDao(), new InMemoryFactureDao());
-        MissionService missions = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients, HORLOGE);
+        MissionService missions = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients,
+                new CongeService(new InMemoryCongeDao(), employes, HORLOGE), HORLOGE);
         audit = new AuditService(new InMemoryAuditDao(), HORLOGE, () -> "comptable@translogix.ma");
         service = new DepenseService(new InMemoryDepenseDao(), audit, missions, employes, HORLOGE,
                 () -> "Comptable Test");

@@ -33,10 +33,6 @@ final class BaseDeTest {
                 }
                 schemaApplique = true;
             }
-            st.execute("DELETE FROM bons_carburant");
-            st.execute("DELETE FROM incidents");
-            st.execute("DELETE FROM missions");
-            st.execute("DELETE FROM vehicules");
             st.execute("DELETE FROM depenses");
             st.execute("DELETE FROM paiements");
             st.execute("DELETE FROM factures");
