@@ -14,6 +14,7 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.IncidentDao;
 import ma.translogix.dao.MissionDao;
+import ma.translogix.dao.PaiementDao;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
@@ -24,8 +25,10 @@ import ma.translogix.dao.jdbc.JdbcCongeDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
+import ma.translogix.dao.jdbc.JdbcFactureDao;
 import ma.translogix.dao.jdbc.JdbcIncidentDao;
 import ma.translogix.dao.jdbc.JdbcMissionDao;
+import ma.translogix.dao.jdbc.JdbcPaiementDao;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
 import ma.translogix.dao.jdbc.JdbcVehiculeDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
@@ -108,10 +111,13 @@ public final class AppContext {
             new ConformiteService(DOCUMENT_CONFORMITE_DAO, EMPLOYE_DAO, Clock.systemDefaultZone());
     private static final CongeService CONGE_SERVICE =
             new CongeService(CONGE_DAO, EMPLOYE_SERVICE, Clock.systemDefaultZone());
-    // Comptable module ([C2], [C3]): in memory until the JDBC DAOs of [C5] exist.
+    // Comptable module ([C2], [C3], [C5]): MySQL when available, otherwise in memory.
     private static final ClientDao CLIENT_DAO = PERSISTANCE.connexion()
             .<ClientDao>map(JdbcClientDao::new).orElseGet(InMemoryClientDao::new);
-    private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
+    private static final FactureDao FACTURE_DAO = PERSISTANCE.connexion()
+            .<FactureDao>map(JdbcFactureDao::new).orElseGet(InMemoryFactureDao::new);
+    private static final PaiementDao PAIEMENT_DAO = PERSISTANCE.connexion()
+            .<PaiementDao>map(JdbcPaiementDao::new).orElseGet(InMemoryPaiementDao::new);
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
     // Missions read approved leave from CONGE_SERVICE (#90), so it must be built before them.
     // Dispatcher module ([H6]): vehicles and missions are in MySQL when the database is available.
@@ -133,7 +139,7 @@ public final class AppContext {
             MISSION_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
-            new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
+            PAIEMENT_DAO, MISSION_SERVICE, Clock.systemDefaultZone());
     // Comptable expenses: driver fuel/toll vouchers. The depenses table exists, so this is in MySQL when available.
     private static final DepenseDao DEPENSE_DAO = PERSISTANCE.connexion()
             .<DepenseDao>map(JdbcDepenseDao::new).orElseGet(InMemoryDepenseDao::new);
@@ -330,6 +336,9 @@ public final class AppContext {
      * TRJ-9082 (delivered 15 days ago) is left without an invoice, ready for the demo.
      */
     private static void semerFactures(LocalDate aujourdhui) {
+        if (!FACTURE_SERVICE.lister().isEmpty()) {
+            return;
+        }
         int jourDuMois = aujourdhui.getDayOfMonth();
         LocalDate debutDeMois = aujourdhui.minusDays(Math.min(5, jourDuMois - 1)); // stays in this month
         LocalDate hier = aujourdhui.minusDays(Math.min(1, jourDuMois - 1));
