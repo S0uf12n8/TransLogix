@@ -30,8 +30,7 @@ class ArchitectureTest {
      * Known violations, by path relative to {@link #SOURCES}. Each entry names the issue that removes it;
      * {@link #chaqueExceptionExisteEncore()} fails once the file is gone, so the entry must be deleted too.
      */
-    private static final Set<String> EXCEPTIONS_CONTROLEURS = Set.of(
-            "controller/dispatcher/DispatcherServices.java"); // supprimé par #79
+    private static final Set<String> EXCEPTIONS_CONTROLEURS = Set.of();
 
     private static final Pattern CONSTRUIT_DAO_OU_SERVICE = Pattern.compile("\\bnew\\s+\\w+(Dao|Service)\\s*\\(");
     private static final Pattern IMPORTE_DAO_CONCRET = Pattern.compile("\\bimport\\s+ma\\.translogix\\.dao\\.(jdbc|memory)\\.");
