@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import ma.translogix.dao.memory.InMemoryClientDao;
+import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
 import ma.translogix.dao.memory.InMemoryMissionDao;
@@ -34,7 +35,8 @@ final class MissionsDeTest {
         employes = new EmployeService(employeDao, horloge);
         vehicules = new VehiculeService(vehiculeDao);
         missions = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes,
-                new ClientService(clientDao, factureDao), horloge);
+                new ClientService(clientDao, factureDao), new CongeService(new InMemoryCongeDao(), employes, horloge),
+                horloge);
         vehicule = vehicules.creer("11111-A-1", "Volvo", "FH", new BigDecimal("26")).getId();
         chauffeur = nouveauChauffeur("Alpha");
     }

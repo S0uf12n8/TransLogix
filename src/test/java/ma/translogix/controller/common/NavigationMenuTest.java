@@ -61,8 +61,7 @@ class NavigationMenuTest {
 
     @Test
     void leMenuRhSuitLOrdreDeLaMaquette() {
-        assertEquals(List.of("rh/dashboard.fxml", "rh/employes.fxml", "rh/conformite.fxml", "rh/conges.fxml",
-                        "rh/primes.fxml", "rh/recrutement.fxml"),
+        assertEquals(List.of("rh/dashboard.fxml", "rh/employes.fxml", "rh/conformite.fxml", "rh/conges.fxml"),
                 NavigationMenu.pour(Role.RH).stream().map(NavigationMenu.Entree::fxml).toList());
     }
 
@@ -75,13 +74,12 @@ class NavigationMenuTest {
         }
         assertNotNull(getClass().getResource(NavigationMenu.RACINE + "rh/employe-dialog.fxml"));
         assertNotNull(getClass().getResource(NavigationMenu.RACINE + "rh/document-dialog.fxml"));
+        assertNotNull(getClass().getResource(NavigationMenu.RACINE + "rh/conge-dialog.fxml"));
     }
 
     @Test
-    void seulesLesPagesRhDeLIteration3SontEnDemo() {
-        assertEquals(List.of("rh/conges.fxml", "rh/primes.fxml", "rh/recrutement.fxml"),
-                NavigationMenu.pour(Role.RH).stream().filter(NavigationMenu.Entree::demo)
-                        .map(NavigationMenu.Entree::fxml).toList());
+    void aucunePageRhNEstEnDemo() {
+        assertEquals(0, NavigationMenu.pour(Role.RH).stream().filter(NavigationMenu.Entree::demo).count());
     }
 
     @Test
@@ -114,7 +112,7 @@ class NavigationMenuTest {
     @Test
     void lesEcransLivresDuComptableExistent() {
         for (String page : List.of("dashboard", "factures", "facture-dialog", "paiement-dialog", "clients",
-                "client-dialog")) {
+                "client-dialog", "depenses", "depense-dialog", "depense-refus-dialog")) {
             assertNotNull(getClass().getResource(NavigationMenu.RACINE + "comptable/" + page + ".fxml"), page);
         }
     }
@@ -187,5 +185,51 @@ class NavigationMenuTest {
     @Test
     void ecranDeConnexionExiste() {
         assertNotNull(getClass().getResource(NavigationMenu.RACINE + "auth/login.fxml"));
+    }
+
+    // ------------------------------------------------------------------ access control
+
+    @Test
+    void chaqueRoleAAccesATousLesEcransDeSonMenu() {
+        for (Role role : Role.values()) {
+            for (NavigationMenu.Entree entree : NavigationMenu.pour(role)) {
+                assertTrue(NavigationMenu.autorise(role, entree.fxml()), role + " -> " + entree.fxml());
+            }
+        }
+    }
+
+    @Test
+    void leGerantSuitLesLiensDeSonTableauDeBord() {
+        for (String page : List.of("dispatcher/flotte.fxml", "rh/conformite.fxml", "comptable/factures.fxml",
+                "admin/audit.fxml", "dispatcher/missions.fxml")) {
+            assertTrue(NavigationMenu.autorise(Role.GERANT, page), page);
+        }
+    }
+
+    @Test
+    void personneHormisLeGerantNOuvreLesPagesAdmin() {
+        for (Role role : List.of(Role.RH, Role.COMPTABLE, Role.DISPATCHER, Role.CHAUFFEUR)) {
+            assertFalse(NavigationMenu.autorise(role, "admin/utilisateurs.fxml"), role.name());
+            assertFalse(NavigationMenu.autorise(role, "admin/audit.fxml"), role.name());
+        }
+    }
+
+    @Test
+    void unRoleNOuvrePasLesPagesDUnAutreModule() {
+        assertFalse(NavigationMenu.autorise(Role.CHAUFFEUR, "comptable/factures.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.COMPTABLE, "rh/employes.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.RH, "dispatcher/missions.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.DISPATCHER, "comptable/factures.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.GERANT, "chauffeur/missions.fxml"),
+                "l'espace chauffeur est personnel au chauffeur connecté");
+    }
+
+    @Test
+    void lesCheminsInvalidesSontRefuses() {
+        assertFalse(NavigationMenu.autorise(Role.GERANT, null));
+        assertFalse(NavigationMenu.autorise(null, "admin/audit.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.GERANT, "audit.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.RH, "rh/../admin/utilisateurs.fxml"));
+        assertFalse(NavigationMenu.autorise(Role.RH, "rhx/employes.fxml"));
     }
 }

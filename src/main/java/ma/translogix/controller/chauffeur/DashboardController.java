@@ -1,11 +1,19 @@
 package ma.translogix.controller.chauffeur;
 
+import java.util.Map;
+import java.util.function.Consumer;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.chart.PieChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import ma.translogix.AppContext;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
@@ -21,6 +29,8 @@ public class DashboardController {
     @FXML private Label kpiDone, kpiDoneTitle, kpiDoneHint;
     @FXML private Label kpiActive, kpiActiveTitle, kpiActiveUnit, kpiActiveHint;
     @FXML private Label kpiPlanned, kpiPlannedTitle, kpiPlannedUnit, kpiPlannedHint;
+    @FXML private PieChart graphiqueStatuts;
+    @FXML private Label statutsVides;
 
     @FXML
     private void initialize() {
@@ -88,6 +98,7 @@ public class DashboardController {
         kpiActiveHint.setText("En cours de transport");
         kpiPlannedHint.setText("Planifiées");
         Ui.setVisibleManaged(kpiDoneBar, false);
+        remplirGraphiqueStatuts();
     }
 
     @FXML private void updateMissionProgress() {
@@ -108,6 +119,45 @@ public class DashboardController {
     @FXML private void goInspection() { EspaceChauffeurUi.get().navigate("driver-inspection"); }
     @FXML private void goPod() { EspaceChauffeurUi.get().navigate("driver-pod"); }
     @FXML private void goChat() { EspaceChauffeurUi.get().navigate("driver-chat"); }
+
+    /** Pie chart fed only by EspaceChauffeurService; no figure is written in the FXML or here. */
+    private void remplirGraphiqueStatuts() {
+        Map<StatutMission, Long> parStatut = AppContext.espaceChauffeurService().missionsParStatut();
+        long total = parStatut.values().stream().mapToLong(Long::longValue).sum();
+        graphiqueStatuts.getData().clear();
+        for (Map.Entry<StatutMission, Long> entree : parStatut.entrySet()) {
+            long nombre = entree.getValue();
+            if (nombre == 0) {
+                continue;                               // skip empty slices
+            }
+            PieChart.Data tranche = new PieChart.Data(
+                    entree.getKey().getLibelle() + " (" + nombre + ")", nombre);
+            graphiqueStatuts.getData().add(tranche);
+            long pourcent = total == 0 ? 0 : Math.round(nombre * 100.0 / total);
+            String detail = entree.getKey().getLibelle() + " : " + nombre
+                    + (nombre > 1 ? " missions" : " mission") + ", " + pourcent + " %";
+            quandAffiche(tranche.nodeProperty(), noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+        }
+        statutsVides.setVisible(total == 0);
+        statutsVides.setManaged(total == 0);
+    }
+
+    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
+    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
+        if (propriete.get() != null) {
+            action.accept(propriete.get());
+            return;
+        }
+        propriete.addListener(new ChangeListener<>() {
+            @Override
+            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
+                if (noeud != null) {
+                    propriete.removeListener(this);
+                    action.accept(noeud);
+                }
+            }
+        });
+    }
 
     private static String cmr(MissionData m) {
         return switch (nvl(m.status)) {

@@ -17,6 +17,10 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.control.Tooltip;
+import ma.translogix.AppContext;
+import ma.translogix.Persistance;
+import ma.translogix.model.ResultatAudit;
 import ma.translogix.model.Role;
 import ma.translogix.model.Utilisateur;
 import ma.translogix.util.Navigator;
@@ -31,6 +35,9 @@ public class ShellController implements Navigator.Hote {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
 
+    /** Audit module of refused page accesses. */
+    static final String MODULE_SECURITE = "Sécurité";
+
     @FXML private Label sousTitre;
     @FXML private Label initiales;
     @FXML private Label nomUtilisateur;
@@ -39,6 +46,7 @@ public class ShellController implements Navigator.Hote {
     @FXML private Label titrePage;
     @FXML private Label dateDuJour;
     @FXML private Label metaDemo;
+    @FXML private Label modeStockage;
     @FXML private VBox menu;
     @FXML private StackPane contenu;
 
@@ -58,6 +66,7 @@ public class ShellController implements Navigator.Hote {
         nomUtilisateur.setText(utilisateur.getNomComplet());
         roleUtilisateur.setText(role.getLibelle());
         dateDuJour.setText(LocalDate.now().format(DATE));
+        afficherModeStockage(AppContext.persistance());
 
         String premiere = null;
         for (NavigationMenu.Entree entree : NavigationMenu.pour(role)) {
@@ -88,6 +97,14 @@ public class ShellController implements Navigator.Hote {
 
     @Override
     public void afficher(String fxml) {
+        if (!NavigationMenu.autorise(role, fxml)) {
+            // Defence in depth: the menu never shows such a page, so reaching here means a link or a bug.
+            AppContext.auditService().enregistrer(MODULE_SECURITE, "Accès refusé à la page " + fxml,
+                    ResultatAudit.REFUSE);
+            Dialogues.erreur("Accès refusé : cette page n'est pas accessible avec le rôle « "
+                    + role.getLibelle() + " ».");
+            return;
+        }
         URL vue = getClass().getResource(Navigator.RACINE + fxml);
         try {
             FXMLLoader loader = new FXMLLoader(vue);
@@ -171,6 +188,18 @@ public class ShellController implements Navigator.Hote {
             bouton.getStyleClass().add("active");
         }
         boutonActif = bouton;
+    }
+
+    /** Sidebar line saying where the data is kept; orange when nothing is saved. */
+    private void afficherModeStockage(Persistance.Etat etat) {
+        modeStockage.setText(etat.libelle());
+        Tooltip aide = new Tooltip(etat.detail());
+        aide.setWrapText(true);
+        aide.setMaxWidth(320);
+        modeStockage.setTooltip(aide);
+        if (!etat.enregistre()) {
+            modeStockage.getStyleClass().add("storage-mode-warning");
+        }
     }
 
     private static String initialesDe(Utilisateur utilisateur) {

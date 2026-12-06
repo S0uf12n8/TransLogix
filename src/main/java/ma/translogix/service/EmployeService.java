@@ -3,6 +3,7 @@ package ma.translogix.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Poste;
 import ma.translogix.model.TypeContrat;
+import ma.translogix.util.Recherche;
 import ma.translogix.util.ValidationException;
 
 /**
@@ -33,6 +35,10 @@ public class EmployeService {
                             int cdi, int cdd, int essai, int recrutementsDuMois) {
     }
 
+    /** One slice of the head-count pie chart, in {@link Poste} order. */
+    public record Part(String libelle, long nombre) {
+    }
+
     /** Every employee, active or not, in creation order. */
     public List<Employe> lister() {
         return dao.findAll();
@@ -48,6 +54,19 @@ public class EmployeService {
 
     public List<Employe> listerParPoste(Poste poste) {
         return dao.findByPoste(poste);
+    }
+
+    /**
+     * Staff-register search: every non-null criterion must match. {@code texte} is searched in the
+     * name, the CIN and the matricule (case and accents ignored); {@code poste} and {@code actif}
+     * narrow the register. All criteria null returns the whole register, like {@link #lister()}.
+     */
+    public List<Employe> rechercher(String texte, Poste poste, Boolean actif) {
+        return dao.findAll().stream()
+                .filter(e -> poste == null || e.getPoste() == poste)
+                .filter(e -> actif == null || e.isActif() == actif)
+                .filter(e -> Recherche.correspond(texte, e.getNom(), e.getPrenom(), e.getCin(), e.getMatricule()))
+                .toList();
     }
 
     public Employe trouver(Long id) {
@@ -127,6 +146,15 @@ public class EmployeService {
                 compter(actifs, TypeContrat.CDD),
                 compter(actifs, TypeContrat.ESSAI),
                 (int) actifs.stream().filter(e -> YearMonth.from(e.getDateEmbauche()).equals(moisCourant)).count());
+    }
+
+    /** Active employees per post, in enum order, with zero for posts that have nobody. */
+    public List<Part> employesParPoste() {
+        List<Employe> actifs = dao.findAll().stream().filter(Employe::isActif).toList();
+        return Arrays.stream(Poste.values())
+                .map(poste -> new Part(poste.getLibelle(),
+                        actifs.stream().filter(e -> e.getPoste() == poste).count()))
+                .toList();
     }
 
     /** MAT-YYYY-NN: YYYY = hiring year, NN = next free number for that year (2 digits minimum). */

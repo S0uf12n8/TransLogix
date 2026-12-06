@@ -5,16 +5,31 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import ma.translogix.dao.AuditDao;
+import ma.translogix.dao.ClientDao;
+import ma.translogix.dao.CongeDao;
+import ma.translogix.dao.DocumentConformiteDao;
 import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
+import ma.translogix.dao.DepenseDao;
+import ma.translogix.dao.jdbc.JdbcAuditDao;
+import ma.translogix.dao.jdbc.JdbcClientDao;
+import ma.translogix.dao.jdbc.JdbcCongeDao;
+import ma.translogix.dao.jdbc.JdbcDepenseDao;
+import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
+import ma.translogix.dao.jdbc.JdbcEmployeDao;
+import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
+import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryDocumentConformiteDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
+import ma.translogix.dao.memory.InMemoryDepenseDao;
 import ma.translogix.dao.memory.InMemoryMissionDao;
+import ma.translogix.dao.memory.InMemoryPaieDao;
 import ma.translogix.dao.memory.InMemoryPaiementDao;
 import ma.translogix.dao.memory.InMemoryUtilisateurDao;
 import ma.translogix.dao.memory.InMemoryVehiculeDao;
@@ -24,7 +39,6 @@ import ma.translogix.model.Facture;
 import ma.translogix.model.Mission;
 import ma.translogix.model.ModePaiement;
 import ma.translogix.model.Poste;
-import ma.translogix.model.Role;
 import ma.translogix.model.StatutVehicule;
 import ma.translogix.model.TypeContrat;
 import ma.translogix.model.TypeDocument;
@@ -34,7 +48,11 @@ import ma.translogix.service.AuditService;
 import ma.translogix.service.AuthService;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.ConformiteService;
+import ma.translogix.service.CongeService;
+import ma.translogix.service.DepenseService;
 import ma.translogix.service.FactureService;
+import ma.translogix.service.PaieService;
+import ma.translogix.service.TresorerieService;
 import ma.translogix.service.MissionService;
 import ma.translogix.service.DashboardService;
 import ma.translogix.service.EmployeService;
@@ -47,33 +65,64 @@ import ma.translogix.util.Session;
 
 /**
  * Builds the services once for the whole app.
- * When the JDBC DAOs exist, swap InMemory... for Jdbc... here and nowhere else.
+ * Persistance decides the mode at startup: in MySQL mode every module that has a JDBC DAO uses it, the others stay
+ * in memory until their JDBC DAO is delivered (then pick it here, the same way, and nowhere else).
  */
 public final class AppContext {
+    /** Must stay the first field: the DAOs below are chosen from it. */
+    private static final Persistance.Etat PERSISTANCE = Persistance.etat();
+
+    // Admin module: user accounts and audit log are in MySQL when the database is available.
+    private static final AuditDao AUDIT_DAO = PERSISTANCE.connexion()
+            .<AuditDao>map(JdbcAuditDao::new).orElseGet(InMemoryAuditDao::new);
     private static final AuditService AUDIT_SERVICE =
-            new AuditService(new InMemoryAuditDao(), Clock.systemDefaultZone(), AppContext::acteurCourant);
-    private static final UtilisateurDao UTILISATEUR_DAO = new InMemoryUtilisateurDao();
+            new AuditService(AUDIT_DAO, Clock.systemDefaultZone(), AppContext::acteurCourant);
+    private static final UtilisateurDao UTILISATEUR_DAO = PERSISTANCE.connexion()
+            .<UtilisateurDao>map(JdbcUtilisateurDao::new).orElseGet(InMemoryUtilisateurDao::new);
     private static final UtilisateurService UTILISATEUR_SERVICE =
             new UtilisateurService(UTILISATEUR_DAO, AUDIT_SERVICE);
-    private static final AuthService AUTH_SERVICE = new AuthService(UTILISATEUR_DAO);
+    private static final AuthService AUTH_SERVICE =
+            new AuthService(UTILISATEUR_DAO, AUDIT_SERVICE, Clock.systemDefaultZone());
 
-    // RH module ([M2], [M4]): in memory until the JDBC DAOs of [M6] exist.
-    private static final EmployeDao EMPLOYE_DAO = new InMemoryEmployeDao();
+    // RH module ([M2], [M4]): employees, compliance documents and leave requests in MySQL when the database
+    // is available (Persistance: DB_URL set and reachable), otherwise in memory.
+    private static final EmployeDao EMPLOYE_DAO = PERSISTANCE.connexion()
+            .<EmployeDao>map(JdbcEmployeDao::new).orElseGet(InMemoryEmployeDao::new);
+    private static final DocumentConformiteDao DOCUMENT_CONFORMITE_DAO = PERSISTANCE.connexion()
+            .<DocumentConformiteDao>map(JdbcDocumentConformiteDao::new).orElseGet(InMemoryDocumentConformiteDao::new);
+    private static final CongeDao CONGE_DAO = PERSISTANCE.connexion()
+            .<CongeDao>map(JdbcCongeDao::new).orElseGet(InMemoryCongeDao::new);
     private static final EmployeService EMPLOYE_SERVICE = new EmployeService(EMPLOYE_DAO, Clock.systemDefaultZone());
     private static final ConformiteService CONFORMITE_SERVICE =
-            new ConformiteService(new InMemoryDocumentConformiteDao(), EMPLOYE_DAO, Clock.systemDefaultZone());
+            new ConformiteService(DOCUMENT_CONFORMITE_DAO, EMPLOYE_DAO, Clock.systemDefaultZone());
+    private static final CongeService CONGE_SERVICE =
+            new CongeService(CONGE_DAO, EMPLOYE_SERVICE, Clock.systemDefaultZone());
     // Comptable module ([C2], [C3]): in memory until the JDBC DAOs of [C5] exist.
-    private static final InMemoryClientDao CLIENT_DAO = new InMemoryClientDao();
+    private static final ClientDao CLIENT_DAO = PERSISTANCE.connexion()
+            .<ClientDao>map(JdbcClientDao::new).orElseGet(InMemoryClientDao::new);
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
     // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
+    // Missions read approved leave from CONGE_SERVICE (#90), so it must be built before them.
     private static final VehiculeDao VEHICULE_DAO = new InMemoryVehiculeDao();
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
     private static final MissionService MISSION_SERVICE = new MissionService(new InMemoryMissionDao(), VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
             new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
+    // Comptable expenses: driver fuel/toll vouchers. The depenses table exists, so this is in MySQL when available.
+    private static final DepenseDao DEPENSE_DAO = PERSISTANCE.connexion()
+            .<DepenseDao>map(JdbcDepenseDao::new).orElseGet(InMemoryDepenseDao::new);
+    private static final DepenseService DEPENSE_SERVICE = new DepenseService(DEPENSE_DAO, AUDIT_SERVICE,
+            MISSION_SERVICE, EMPLOYE_SERVICE, Clock.systemDefaultZone(),
+            () -> Session.estConnecte() ? Session.utilisateur().getEmail() : "Inconnu");
+    // Payroll: no JDBC DAO / table yet, so in memory (lost on restart) — wired here, not in the controller.
+    private static final PaieService PAIE_SERVICE = new PaieService(new InMemoryPaieDao(), EMPLOYE_SERVICE,
+            AUDIT_SERVICE, Clock.systemDefaultZone());
+    // Treasury: read-only aggregation over invoices and clients, no DAO of its own.
+    private static final TresorerieService TRESORERIE_SERVICE =
+            new TresorerieService(FACTURE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
     // Driver space ([O3]): the logged-in account's own missions.
     private static final EspaceChauffeurService ESPACE_CHAUFFEUR_SERVICE = new EspaceChauffeurService(MISSION_SERVICE,
             EMPLOYE_DAO, () -> Session.utilisateur().getId());
@@ -89,13 +138,9 @@ public final class AppContext {
     private static boolean demarrageTermine;
 
     static {
-        // Dev seed data only: one demo account per role (DEV PASSWORDS, never in production).
-        // They are real creations, so the audit log shows them once, done by "Système".
-        // The driver account m.bennani@translogix.ma is created in semerRh (linked to his employee record).
-        UTILISATEUR_SERVICE.creer("Principal", "Admin", "admin@translogix.ma", "admin1234", Role.GERANT);
-        UTILISATEUR_SERVICE.creer("Comptable", "Demo", "comptable@translogix.ma", "comptable1234", Role.COMPTABLE);
-        UTILISATEUR_SERVICE.creer("RH", "Demo", "rh@translogix.ma", "rh123456", Role.RH);
-        UTILISATEUR_SERVICE.creer("Dispatcher", "Demo", "dispatcher@translogix.ma", "dispatcher1234", Role.DISPATCHER);
+        // Dev seed data only. Accounts: only when there is none yet (ComptesDemo), so a restart in MySQL mode never
+        // recreates or resets them. The other modules are still in memory, so they are seeded at every start.
+        ComptesDemo.semer(UTILISATEUR_DAO, UTILISATEUR_SERVICE);
         semerRh(LocalDate.now());
         semerClients();
         LocalDateTime maintenant = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
@@ -119,6 +164,11 @@ public final class AppContext {
         return ESPACE_CHAUFFEUR_SERVICE;
     }
 
+    /** How this run stores its data (MySQL, memory, or memory because MySQL was unreachable). */
+    public static Persistance.Etat persistance() {
+        return PERSISTANCE;
+    }
+
     public static AuditService auditService() {
         return AUDIT_SERVICE;
     }
@@ -139,6 +189,10 @@ public final class AppContext {
         return CONFORMITE_SERVICE;
     }
 
+    public static CongeService congeService() {
+        return CONGE_SERVICE;
+    }
+
     /**
      * Demo staff from rh.html (Majda's 4 sample people). Names, posts, hiring dates and licence numbers come
      * from the mockup; CIN and CNSS are obviously fictional (ZZ-..., 9000...). Expiry dates are relative to
@@ -146,13 +200,19 @@ public final class AppContext {
      * Mohammed Bennani is linked to a demo driver account for the future "Mes ordres de transport" page ([O3]).
      */
     private static void semerRh(LocalDate aujourdhui) {
-        Employe bennani = EMPLOYE_SERVICE.creer("Bennani", "Mohammed", "ZZ-000101", "900000101", Poste.CHAUFFEUR,
+        // With MySQL the staff survives restarts: seed it only into an empty table, like ComptesDemo. Replaying it
+        // would reset every document the RH user edited, and stop the app if a demo employee was deactivated
+        // (renouveler refuses a deactivated employee).
+        if (!EMPLOYE_SERVICE.lister().isEmpty()) {
+            return;
+        }
+        Employe bennani = employeOuCree("Bennani", "Mohammed", "ZZ-000101", "900000101", Poste.CHAUFFEUR,
                 TypeContrat.CDI, LocalDate.of(2021, 3, 15));
-        Employe elAmrani = EMPLOYE_SERVICE.creer("El Amrani", "Abderrahim", "ZZ-000102", "900000102",
+        Employe elAmrani = employeOuCree("El Amrani", "Abderrahim", "ZZ-000102", "900000102",
                 Poste.CHAUFFEUR, TypeContrat.CDI, LocalDate.of(2022, 6, 1));
-        Employe amrani = EMPLOYE_SERVICE.creer("Amrani", "Youssef", "ZZ-000103", "900000103", Poste.CHAUFFEUR,
+        Employe amrani = employeOuCree("Amrani", "Youssef", "ZZ-000103", "900000103", Poste.CHAUFFEUR,
                 TypeContrat.CDD, LocalDate.of(2020, 1, 10));
-        Employe bouazzaoui = EMPLOYE_SERVICE.creer("Bouazzaoui", "Karima", "ZZ-000104", "900000104",
+        Employe bouazzaoui = employeOuCree("Bouazzaoui", "Karima", "ZZ-000104", "900000104",
                 Poste.ADMINISTRATIF, TypeContrat.CDI, LocalDate.of(2023, 2, 1));
 
         CONFORMITE_SERVICE.renouveler(bennani.getId(), TypeDocument.PERMIS, "PRM-883920", "EC", aujourdhui.plusYears(2));
@@ -169,9 +229,18 @@ public final class AppContext {
 
         CONFORMITE_SERVICE.renouveler(bouazzaoui.getId(), TypeDocument.PERMIS, "PRM-992011", "B", aujourdhui.plusYears(4));
 
-        Utilisateur compteChauffeur = UTILISATEUR_SERVICE.creer("Bennani", "Mohammed", "m.bennani@translogix.ma",
-                "chauffeur123", Role.CHAUFFEUR);
-        EMPLOYE_SERVICE.lierCompte(bennani.getId(), compteChauffeur.getId());
+        // The driver account may come from an earlier start (MySQL mode), or have been deleted by the Gérant.
+        UTILISATEUR_DAO.findByEmail(ComptesDemo.EMAIL_CHAUFFEUR)
+                .ifPresent(compte -> EMPLOYE_SERVICE.lierCompte(bennani.getId(), compte.getId()));
+    }
+
+    /** The RH seed is replayed on every start: with MySQL, the employees may already exist from a previous run. */
+    private static Employe employeOuCree(String nom, String prenom, String cin, String cnss, Poste poste,
+                                         TypeContrat typeContrat, LocalDate dateEmbauche) {
+        return EMPLOYE_SERVICE.lister().stream()
+                .filter(e -> cin.equals(e.getCin()))
+                .findFirst()
+                .orElseGet(() -> EMPLOYE_SERVICE.creer(nom, prenom, cin, cnss, poste, typeContrat, dateEmbauche));
     }
 
     public static VehiculeService vehiculeService() {
@@ -190,8 +259,23 @@ public final class AppContext {
         return FACTURE_SERVICE;
     }
 
+    public static DepenseService depenseService() {
+        return DEPENSE_SERVICE;
+    }
+
+    public static PaieService paieService() {
+        return PAIE_SERVICE;
+    }
+
+    public static TresorerieService tresorerieService() {
+        return TRESORERIE_SERVICE;
+    }
+
     /** Demo clients from contable.html (names, ICE, phones). */
     private static void semerClients() {
+        if (!CLIENT_SERVICE.lister().isEmpty()) {
+            return;
+        }
         CLIENT_SERVICE.creer("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
                 null, "Zone industrielle Ain Sebaa, Casablanca", Client.DELAI_PAR_DEFAUT);
         CLIENT_SERVICE.creer("Atlas Prime Transports", "002136985000047", "0537 72 64 11",
