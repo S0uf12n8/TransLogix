@@ -13,6 +13,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import ma.translogix.dao.memory.InMemoryBonCarburantDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
+import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
 import ma.translogix.dao.memory.InMemoryMissionDao;
@@ -45,7 +46,8 @@ class BonCarburantServiceTest {
         VehiculeService vehicules = new VehiculeService(vehiculeDao);
         EmployeService employes = new EmployeService(new InMemoryEmployeDao(), HORLOGE);
         ClientService clients = new ClientService(new InMemoryClientDao(), new InMemoryFactureDao());
-        missions = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients, HORLOGE);
+        missions = new MissionService(new InMemoryMissionDao(), vehiculeDao, employes, clients,
+                new CongeService(new InMemoryCongeDao(), employes, HORLOGE), HORLOGE);
         service = new BonCarburantService(new InMemoryBonCarburantDao(), missions, HORLOGE);
 
         Long client = clients.creer("Client Test", null, null, null, null, Client.DELAI_PAR_DEFAUT).getId();

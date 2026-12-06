@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -49,10 +50,12 @@
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
                 <Label text="Registre du personnel" styleClass="panel-title"/>
-                <Label text="Recherchez un salari&#233; par nom, CIN, N&#176; CNSS ou r&#244;le." styleClass="panel-sub"/>
+                <Label text="Recherchez un salari&#233; par nom, CIN ou matricule, puis affinez par poste et statut." styleClass="panel-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <TextField fx:id="recherche" promptText="Rechercher un salari&#233;..." prefWidth="260" styleClass="search-field"/>
+            <ComboBox fx:id="filtrePoste" prefWidth="150" styleClass="search-field"/>
+            <ComboBox fx:id="filtreStatut" prefWidth="140" styleClass="search-field"/>
+            <TextField fx:id="recherche" promptText="Rechercher un salari&#233;..." prefWidth="240" styleClass="search-field"/>
         </HBox>
         <TableView fx:id="table" fixedCellSize="56" prefHeight="420" styleClass="flat-table">
             <columnResizePolicy>

@@ -15,8 +15,10 @@ import java.util.Set;
 import ma.translogix.dao.CritereMission;
 import ma.translogix.dao.MissionDao;
 import ma.translogix.dao.VehiculeDao;
+import ma.translogix.model.DemandeConge;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
+import ma.translogix.model.StatutConge;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.StatutVehicule;
 import ma.translogix.model.Vehicule;
@@ -26,7 +28,7 @@ import ma.translogix.util.ValidationException;
 /**
  * Missions ([H2], [H4]). The project's core rule: a vehicle or a driver is never on two missions at the same time.
  * Two missions overlap when a.debut < b.fin and b.debut < a.fin, so missions that only touch (end = start) are allowed.
- * Cancelled missions never block anything.
+ * Cancelled missions never block anything. A driver on approved leave during the mission is refused too (#90).
  */
 public class MissionService {
 
@@ -38,6 +40,7 @@ public class MissionService {
     static final int PREMIER_NUMERO = 9081;
 
     private static final DateTimeFormatter DATE_HEURE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** Allowed status changes; everything else is refused. */
     private static final Map<StatutMission, Set<StatutMission>> TRANSITIONS = Map.of(
@@ -51,14 +54,16 @@ public class MissionService {
     private final VehiculeDao vehicules;
     private final EmployeService employes;
     private final ClientService clients;
+    private final CongeService conges;
     private final Clock clock;
 
     public MissionService(MissionDao dao, VehiculeDao vehicules, EmployeService employes, ClientService clients,
-                          Clock clock) {
+                          CongeService conges, Clock clock) {
         this.dao = dao;
         this.vehicules = vehicules;
         this.employes = employes;
         this.clients = clients;
+        this.conges = conges;
         this.clock = clock;
     }
 
@@ -309,6 +314,24 @@ public class MissionService {
             if (chevauche(m, autre)) {
                 throw new ValidationException("Chevauchement : le chauffeur " + chauffeur.getNomComplet()
                         + " est déjà affecté à " + decrire(autre) + ".");
+            }
+        }
+        verifierConge(m, chauffeur);
+    }
+
+    /**
+     * Refuses a driver on approved leave during the mission (#90). A leave covers whole days, from its first day
+     * 00:00 to the day after its last day 00:00, with the same rule as missions: touching is allowed.
+     * Pending and refused requests never block.
+     */
+    private void verifierConge(Mission m, Employe chauffeur) {
+        for (DemandeConge conge : conges.listerParEmploye(chauffeur.getId())) {
+            if (conge.getStatut() == StatutConge.APPROUVE
+                    && m.getDateDebut().isBefore(conge.getDateFin().plusDays(1).atStartOfDay())
+                    && conge.getDateDebut().atStartOfDay().isBefore(m.getDateFin())) {
+                throw new ValidationException("Le chauffeur " + chauffeur.getNomComplet() + " est en congé approuvé du "
+                        + DATE.format(conge.getDateDebut()) + " au " + DATE.format(conge.getDateFin())
+                        + " : il ne peut pas être affecté.");
             }
         }
     }

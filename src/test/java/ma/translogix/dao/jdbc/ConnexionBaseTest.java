@@ -41,23 +41,32 @@ class ConnexionBaseTest {
         assertTrue(texte.contains("password=***"), texte);
     }
 
+    /** Every table of the app, parents before children (the order the foreign keys need). */
     @Test
-    void schemaDecoupeEnDouzeTablesSansCommentaire() {
+    void schemaDecoupeEnTreizeTablesSansCommentaire() {
+        List<String> tables = List.of("utilisateurs", "audit_evenements", "employes", "documents_conformite",
+                "conges", "clients", "vehicules", "missions", "factures", "paiements", "depenses",
+                "bons_carburant", "incidents");
         List<String> instructions = BaseDeTest.instructions();
 
-        assertEquals(12, instructions.size());
-        assertTrue(instructions.get(0).startsWith("CREATE TABLE IF NOT EXISTS utilisateurs"));
-        assertTrue(instructions.get(1).startsWith("CREATE TABLE IF NOT EXISTS audit_evenements"));
-        assertTrue(instructions.get(2).startsWith("CREATE TABLE IF NOT EXISTS clients"));
-        assertTrue(instructions.get(3).startsWith("CREATE TABLE IF NOT EXISTS factures"));
-        assertTrue(instructions.get(4).startsWith("CREATE TABLE IF NOT EXISTS paiements"));
-        assertTrue(instructions.get(5).startsWith("CREATE TABLE IF NOT EXISTS employes"));
-        assertTrue(instructions.get(6).startsWith("CREATE TABLE IF NOT EXISTS documents_conformite"));
-        assertTrue(instructions.get(7).startsWith("CREATE TABLE IF NOT EXISTS depenses"));
-        assertTrue(instructions.get(8).startsWith("CREATE TABLE IF NOT EXISTS vehicules"));
-        assertTrue(instructions.get(9).startsWith("CREATE TABLE IF NOT EXISTS missions"));
-        assertTrue(instructions.get(10).startsWith("CREATE TABLE IF NOT EXISTS bons_carburant"));
-        assertTrue(instructions.get(11).startsWith("CREATE TABLE IF NOT EXISTS incidents"));
+        assertEquals(tables.size(), instructions.size());
+        for (int i = 0; i < tables.size(); i++) {
+            assertTrue(instructions.get(i).startsWith("CREATE TABLE IF NOT EXISTS " + tables.get(i) + " ("),
+                    instructions.get(i).lines().findFirst().orElse(""));
+        }
         assertTrue(instructions.stream().noneMatch(s -> s.contains("--")));
+    }
+
+    @Test
+    void lesTestsJdbcRefusentUneBaseQuiNEstPasUneBaseDeTest() {
+        assertEquals("translogix_test", BaseDeTest.nomDeBase(
+                "jdbc:mysql://localhost:3307/translogix_test?useSSL=false&serverTimezone=UTC"));
+        assertEquals("translogix_db", BaseDeTest.nomDeBase("jdbc:mysql://localhost:3307/translogix_db"));
+
+        BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307/translogix_test");
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307/translogix_db?useSSL=false"));
+        assertTrue(e.getMessage().contains("translogix_db"), e.getMessage());
+        assertThrows(IllegalStateException.class, () -> BaseDeTest.verifierBaseDeTest("jdbc:mysql://localhost:3307"));
     }
 }

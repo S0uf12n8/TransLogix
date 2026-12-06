@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Clock;
 import java.util.Optional;
+import ma.translogix.dao.jdbc.BaseDeTest;
 import ma.translogix.dao.jdbc.ConnexionBase;
 import ma.translogix.dao.jdbc.JdbcAuditDao;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
@@ -73,7 +74,8 @@ class PersistanceTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
     void avecMySqlLeSchemaEstAppliqueEtLesComptesDemoNeSontCreesQuUneFois() throws Exception {
-        Persistance.Etat etat = Persistance.choisir(ConnexionBase.depuisEnvironnement());
+        // BaseDeTest refuses a DB_URL that is not a test database: this test empties the account tables.
+        Persistance.Etat etat = Persistance.choisir(Optional.of(BaseDeTest.connexion()));
         assertEquals(Persistance.Mode.MYSQL, etat.mode());
         assertTrue(etat.enregistre());
         ConnexionBase base = etat.connexion().orElseThrow();
