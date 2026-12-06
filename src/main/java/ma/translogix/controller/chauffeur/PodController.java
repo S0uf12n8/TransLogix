@@ -24,6 +24,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.stage.FileChooser;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.util.MessagesErreur;
 
 /** Section 8 : Preuve de livraison (photo, signature à main levée, quantité, remarques). */
 public class PodController {
@@ -146,7 +147,7 @@ public class PodController {
         try {
             ctx.livrer(ref);                     // écriture réelle dans le service TransLogix
         } catch (RuntimeException e) {
-            Dialogues.erreur(e.getMessage());
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
             return;
         }
 

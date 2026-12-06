@@ -23,6 +23,7 @@ import ma.translogix.controller.chauffeur.Rows.MissionRow;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.ValidationException;
 
 /** Section 2 : Mes Ordres de Transport. */
@@ -34,6 +35,7 @@ public class MissionsController {
     @FXML private TableView<MissionRow> table;
     @FXML private TableColumn<MissionRow, ?> colRef, colRoute, colClient, colCargo, colDate, colCmr, colStatus, colAction;
     @FXML private TextField searchField;
+    @FXML private Label emptyState;
 
     private final ObservableList<MissionRow> all = FXCollections.observableArrayList();
     private final FilteredList<MissionRow> filtered = new FilteredList<>(all, r -> true);
@@ -86,6 +88,8 @@ public class MissionsController {
                     action1, action1Orange, action1Toast));
         }
         all.setAll(lignes);
+        emptyState.setText(ctx.erreur() == null
+                ? "Aucune mission assignée pour ce filtre." : ctx.erreur());
     }
 
     private HBox actionButtons(MissionRow r) {
@@ -129,7 +133,7 @@ public class MissionsController {
         try {
             ctx.demarrer(r.ref);
             ctx.toast(r.action1Toast);
-        } catch (ValidationException e) {
+        } catch (RuntimeException e) {
             Dialogues.erreur(messageErreur(e, r.ref));
         }
         refresh();
@@ -143,15 +147,17 @@ public class MissionsController {
         try {
             ctx.livrer(r.ref);
             ctx.toast(r.action1Toast);
-        } catch (ValidationException e) {
+        } catch (RuntimeException e) {
             Dialogues.erreur(messageErreur(e, r.ref));
         }
         refresh();
     }
 
-    private static String messageErreur(ValidationException e, String ref) {
-        return e.getMessage() == null || e.getMessage().isBlank()
-                ? "Action impossible sur la mission " + ref + "." : e.getMessage();
+    private static String messageErreur(RuntimeException e, String ref) {
+        if (e instanceof ValidationException && (e.getMessage() == null || e.getMessage().isBlank())) {
+            return "Action impossible sur la mission " + ref + ".";
+        }
+        return MessagesErreur.pourUtilisateur(e);
     }
 
     private static String[] cmr(StatutMission statut) {
@@ -216,6 +222,10 @@ public class MissionsController {
         EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
         ctx.reload();
         refresh();
-        ctx.toast("Ordres synchronisés depuis le service TransLogix.");
+        if (ctx.erreur() == null) {
+            ctx.toast("Ordres synchronisés depuis le service TransLogix.");
+        } else {
+            Dialogues.erreur(ctx.erreur());
+        }
     }
 }

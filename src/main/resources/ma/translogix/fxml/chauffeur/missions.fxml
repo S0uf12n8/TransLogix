@@ -52,7 +52,7 @@
                   <TableColumn fx:id="colAction" prefWidth="164.0" sortable="false" text="ACTION" />
                </columns>
                <placeholder>
-                  <Label text="Aucune mission assignée pour ce filtre." />
+                  <Label fx:id="emptyState" text="Aucune mission assignée pour ce filtre." />
                </placeholder>
             </TableView>
          </children>
