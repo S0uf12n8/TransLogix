@@ -137,10 +137,10 @@ public class DashboardController {
                     + (nombre > 1 ? " missions" : " mission") + ", " + pourcent + " %";
             switch (entree.getKey()) {
                 // Missions passées : l'historique, déjà filtré ; missions à venir ou en cours : « Mes missions ».
-                case LIVREE, FACTUREE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
-                        "Clic : voir dans l'historique", () -> Navigator.ouvrir(HISTORIQUE, "Terminé"));
-                case ANNULEE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
-                        "Clic : voir dans l'historique", () -> Navigator.ouvrir(HISTORIQUE, "Annulée"));
+                // Le libellé du statut est exactement une valeur du filtre « Statut » de l'historique.
+                case LIVREE, FACTUREE, ANNULEE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
+                        "Clic : voir dans l'historique",
+                        () -> Navigator.ouvrir(HISTORIQUE, entree.getKey().getLibelle()));
                 default -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
                         "Clic : voir mes missions", () -> Navigator.ouvrir("chauffeur/missions.fxml"));
             }
