@@ -3,17 +3,12 @@ package ma.translogix.controller.comptable;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
@@ -26,11 +21,11 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.GraphiqueInteractif;
+import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.model.Facture;
 import ma.translogix.service.FactureService;
@@ -70,6 +65,8 @@ public class RecouvrementController {
 
     private final FactureService factures = AppContext.factureService();
     private final ObservableList<ClientARelancer> donnees = FXCollections.observableArrayList();
+    /** Bracket chosen on the chart: the same filter as the bracket list, kept in step with it. */
+    private final SelectionGraphique<TrancheAge> selectionTranche = new SelectionGraphique<>();
     private FilteredList<ClientARelancer> filtres;
 
     @FXML
@@ -96,9 +93,6 @@ public class RecouvrementController {
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
 
-        for (Region carte : List.of(kpiTotal, kpiClients, kpiAncien)) {
-            ComptableUi.arrondir(carte);
-        }
         preparerFiltres();
         rafraichir();
     }
@@ -110,6 +104,21 @@ public class RecouvrementController {
         filtreTranche.setValue(TOUTES_LES_TRANCHES);
         recherche.textProperty().addListener((obs, ancien, valeur) -> appliquerFiltres());
         filtreTranche.valueProperty().addListener((obs, ancien, valeur) -> appliquerFiltres());
+        // A click on a bar picks its bracket in the list, and a bracket picked in the list lights its bar.
+        selectionTranche.valeurProperty().addListener((obs, avant, tranche) ->
+                filtreTranche.setValue(tranche == null ? TOUTES_LES_TRANCHES : tranche.getLibelle()));
+        filtreTranche.valueProperty().addListener((obs, ancien, valeur) ->
+                selectionTranche.valeurProperty().set(trancheDe(valeur)));
+    }
+
+    /** The bracket of a label of the list, null for "Toutes les tranches". */
+    private static TrancheAge trancheDe(String libelle) {
+        for (TrancheAge tranche : TrancheAge.values()) {
+            if (tranche.getLibelle().equals(libelle)) {
+                return tranche;
+            }
+        }
+        return null;
     }
 
     /** Search and bracket are display filters only: the figures and the order come from the service. */
@@ -159,12 +168,16 @@ public class RecouvrementController {
             XYChart.Data<String, Number> point =
                     new XYChart.Data<>(tranche.tranche().getLibelle(), tranche.montantTtc());
             serie.getData().add(point);
-            quandAffiche(point.nodeProperty(), noeud -> {
-                noeud.getStyleClass().add("comptable-recouvrement-" + styleTranche(tranche.tranche()));
-                Tooltip.install(noeud, new Tooltip(tranche.tranche().getLibelle() + " : "
-                        + tranche.nombreFactures() + (tranche.nombreFactures() > 1 ? " factures" : " facture")
-                        + " · " + Formats.mad(tranche.montantTtc())));
-            });
+            GraphiqueInteractif.quandAffiche(point.nodeProperty(), noeud ->
+                    noeud.getStyleClass().add("comptable-recouvrement-" + styleTranche(tranche.tranche())));
+            String detail = tranche.tranche().getLibelle() + " : " + tranche.nombreFactures()
+                    + (tranche.nombreFactures() > 1 ? " factures" : " facture")
+                    + " · " + Formats.mad(tranche.montantTtc());
+            if (tranche.tranche() == TrancheAge.NON_ECHUE) {
+                GraphiqueInteractif.survol(point.nodeProperty(), detail); // not due yet: no client to chase
+            } else {
+                GraphiqueInteractif.selectionnable(point.nodeProperty(), detail, tranche.tranche(), selectionTranche);
+            }
         }
         axeTranches.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeTranches) {
             @Override
@@ -182,23 +195,6 @@ public class RecouvrementController {
             case J61_A_90 -> "j61-a-90";
             case PLUS_DE_90 -> "plus-de-90";
         };
-    }
-
-    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
-            }
-        });
     }
 
     // ------------------------------------------------------------------ CONTEXT MENU & DIALOGS

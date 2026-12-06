@@ -26,29 +26,69 @@ public final class NavigationMenu {
         }
     }
 
-    // Simplified 24x24 drawings of the Font Awesome icons used in admine.html.
-    static final String ICONE_TABLEAU = "M11 3v10h10A10 10 0 1 1 11 3z M13 1a10 10 0 0 1 10 10H13z";
-    static final String ICONE_UTILISATEUR = "M12 2a5 5 0 1 1 0 10a5 5 0 1 1 0-10z M3 22c0-5 4-8 9-8s9 3 9 8z";
-    static final String ICONE_EQUIPE = "M8 3a4 4 0 1 1 0 8a4 4 0 1 1 0-8z M1 21c0-4 3-7 7-7s7 3 7 7z "
-            + "M17 5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z M16.5 14c4 0 6.5 3 6.5 7h-6c0-2.6-1-4.8-2.8-6.4z";
-    static final String ICONE_PORTEFEUILLE = "M2 7a3 3 0 0 1 3-3h14v3z M2 8h20v12H5a3 3 0 0 1-3-3z M16 12v4h4v-4z";
-    static final String ICONE_CAMION = "M1 5h13v10H1z M14 8h4l4 4v3h-8z M3 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z "
-            + "M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z";
-    static final String ICONE_COLONNES = "M3 3h2v16h16v2H3z M7 11h3v6H7z M12 7h3v10h-3z M17 13h3v4h-3z";
-    static final String ICONE_BOUCLIER = "M12 2l9 3.5v6c0 5.2-3.8 9.3-9 10.5c-5.2-1.2-9-5.3-9-10.5v-6z";
-    // RH icons (rh.html): id card, calendar. Holes are drawn anticlockwise (non-zero fill).
-    static final String ICONE_CARTE = "M2 5h20v14H2z M5 8v8h6V8z M13 9v2h6V9z M13 13v2h5v-2z";
-    static final String ICONE_CALENDRIER = "M3 5h18v16H3z M5 10v9h14v-9z M7 2h2v4H7z M15 2h2v4h-2z M7 12h3v3H7z";
-    static final String ICONE_FACTURE = "M5 2h10l5 5v15H5z M8 10h9v2H8z M8 14h9v2H8z M8 18h6v1.5H8z";
-    static final String ICONE_RECU = "M4 2h16v20l-2.7-1.8L14.7 22L12 20.2L9.3 22l-2.6-1.8L4 22z "
-            + "M7 7h10v2H7z M7 11h10v2H7z M7 15h6v2H7z";
-    // Dispatcher icons (dispatcher.html): map pin, warning sign, fuel pump. Holes are drawn opposite to the outline.
-    static final String ICONE_POSITION = "M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z "
-            + "M12 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z";
-    static final String ICONE_ALERTE = "M12 2L1 21h22z M11 9h2v6h-2z M11 17h2v2h-2z";
-    static final String ICONE_CARBURANT = "M4 3h10v18H4z M6 5v5h6V5z M14 8h2a2 2 0 0 1 2 2v7a1 1 0 0 0 2 0V9l-3-3"
-            + "l1.4-1.4L22 8.2V17a3 3 0 0 1-6 0v-7h-2z";
-    static final String ICONE_LIVRE = "M3 4h7a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H3z M21 4h-7a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h7z";
+    // Outline icons in a 24x24 box, drawn as strokes (no fill) so they all share one line weight.
+    // Shapes follow the Lucide icon set (ISC licence). The shell scales them into a fixed 20x20 box.
+    static final String ICONE_TABLEAU = rect(3, 3, 7, 9, 1) + rect(14, 3, 7, 5, 1) + rect(14, 12, 7, 9, 1)
+            + rect(3, 16, 7, 5, 1);
+    static final String ICONE_UTILISATEUR = "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 " + cercle(12, 7, 4);
+    static final String ICONE_EQUIPE = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 " + cercle(9, 7, 4)
+            + "M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75";
+    static final String ICONE_PORTEFEUILLE = "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3"
+            + "a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4";
+    static final String ICONE_CAMION = "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2 M15 18H9 "
+            + "M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-0.22-0.62l-3.48-4.35A1 1 0 0 0 17.52 8H14 "
+            + cercle(17, 18, 2) + cercle(7, 18, 2);
+    static final String ICONE_COLONNES = "M3 3v16a2 2 0 0 0 2 2h16 M18 17V9 M13 17V5 M8 17v-3";
+    static final String ICONE_COURBE = "M3 3v16a2 2 0 0 0 2 2h16 M19 9l-5 5l-4-4l-3 3";
+    static final String ICONE_BOUCLIER = "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-0.67-0.01C7.5 20.5 4 18 4 13V6"
+            + "a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z "
+            + "M9 12l2 2l4-4";
+    static final String ICONE_CARTE = rect(2, 5, 20, 14, 2) + "M16 10h2 M16 14h2 M6.17 15a3 3 0 0 1 5.66 0 "
+            + cercle(9, 11, 2);
+    static final String ICONE_CALENDRIER = "M8 2v4 M16 2v4 " + rect(3, 4, 18, 18, 2) + "M3 10h18";
+    static final String ICONE_FACTURE = "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z "
+            + "M14 2v4a2 2 0 0 0 2 2h4 M10 9H8 M16 13H8 M16 17H8";
+    static final String ICONE_RECU = "M4 2v20l2-1l2 1l2-1l2 1l2-1l2 1l2-1l2 1V2l-2 1l-2-1l-2 1l-2-1l-2 1l-2-1l-2 1z "
+            + "M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8 M12 17.5v-11";
+    static final String ICONE_MALLETTE = rect(2, 7, 20, 14, 2) + "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16";
+    static final String ICONE_BILLET = rect(2, 6, 20, 12, 2) + cercle(12, 12, 2) + "M6 12h0.01 M18 12h0.01";
+    static final String ICONE_POSITION = "M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10"
+            + "a8 8 0 0 1 16 0 " + cercle(12, 10, 3);
+    static final String ICONE_ALERTE = "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z "
+            + "M12 9v4 M12 17h0.01";
+    static final String ICONE_URGENCE = cercle(12, 12, 10) + "M12 8v4 M12 16h0.01";
+    static final String ICONE_CARBURANT = "M3 22h12 M4 9h10 M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18 "
+            + "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-0.59-1.42L18 5";
+    static final String ICONE_LIVRE = "M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5"
+            + "a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z";
+    static final String ICONE_CLOCHE = "M10.27 21a2 2 0 0 0 3.46 0 M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 0.74-1.67"
+            + "C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33";
+    static final String ICONE_MESSAGE = "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z";
+    static final String ICONE_HISTORIQUE = "M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2";
+    static final String ICONE_CONTROLE = rect(8, 2, 8, 4, 1)
+            + "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 14l2 2l4-4";
+    static final String ICONE_COLIS = "M16 16l2 2l4-4 M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4"
+            + "A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14 M7.5 4.27l9 5.15 M3.29 7L12 12l8.71-5 "
+            + "M12 22V12";
+
+    /** Rounded rectangle as an SVG sub-path (corner radius r). */
+    private static String rect(double x, double y, double w, double h, double r) {
+        return "M" + n(x + r) + " " + n(y) + "h" + n(w - 2 * r)
+                + "a" + n(r) + " " + n(r) + " 0 0 1 " + n(r) + " " + n(r)
+                + "v" + n(h - 2 * r) + "a" + n(r) + " " + n(r) + " 0 0 1 " + n(-r) + " " + n(r)
+                + "h" + n(-(w - 2 * r)) + "a" + n(r) + " " + n(r) + " 0 0 1 " + n(-r) + " " + n(-r)
+                + "v" + n(-(h - 2 * r)) + "a" + n(r) + " " + n(r) + " 0 0 1 " + n(r) + " " + n(-r) + "z ";
+    }
+
+    /** Circle as an SVG sub-path (two half arcs). */
+    private static String cercle(double cx, double cy, double r) {
+        return "M" + n(cx - r) + " " + n(cy) + "a" + n(r) + " " + n(r) + " 0 1 0 " + n(2 * r) + " 0"
+                + "a" + n(r) + " " + n(r) + " 0 1 0 " + n(-2 * r) + " 0z ";
+    }
+
+    private static String n(double valeur) {
+        return valeur == Math.rint(valeur) ? Long.toString((long) valeur) : Double.toString(valeur);
+    }
 
     private NavigationMenu() {
     }
@@ -85,13 +125,13 @@ public final class NavigationMenu {
                             ICONE_TABLEAU, false),
                     new Entree("Facturation clients", "comptable/factures.fxml", "Ventes & chiffre d'affaires",
                             ICONE_FACTURE, false),
-                    new Entree("Clients", "comptable/clients.fxml", "Portefeuille clients", ICONE_EQUIPE, false),
+                    new Entree("Clients", "comptable/clients.fxml", "Portefeuille clients", ICONE_MALLETTE, false),
                     new Entree("Valider dépenses", "comptable/depenses.fxml", "Contrôle des charges de route",
                             ICONE_RECU, false),
                     new Entree("Créances & recouvrement", "comptable/recouvrement.fxml", "Balance âgée & relances",
-                            ICONE_BOUCLIER, false),
+                            ICONE_BILLET, false),
                     new Entree("Trésorerie & bilan", "comptable/tresorerie.fxml", "Analyse financière & marges",
-                            ICONE_COLONNES, false),
+                            ICONE_COURBE, false),
                     new Entree("Paiement des employés", "comptable/paie.fxml", "Salaires du personnel",
                             ICONE_PORTEFEUILLE, false),
                     new Entree("Journal comptable", "comptable/journal.fxml", "Traçabilité & écritures",
@@ -122,19 +162,19 @@ public final class NavigationMenu {
                     new Entree("Incidents & support", "chauffeur/incidents.fxml", "Urgence & assistance routière",
                             ICONE_ALERTE, true),
                     new Entree("Notifications", "chauffeur/notifications.fxml", "Centre de messages",
-                            ICONE_BOUCLIER, true),
+                            ICONE_CLOCHE, true),
                     new Entree("Détail de mission", "chauffeur/mission-detail.fxml", "Fiche mission",
-                            ICONE_LIVRE, false),
+                            ICONE_FACTURE, false),
                     new Entree("Preuve de livraison", "chauffeur/pod.fxml", "Livraison",
-                            ICONE_LIVRE, true),
+                            ICONE_COLIS, true),
                     new Entree("Inspection du camion", "chauffeur/inspection.fxml", "Sécurité véhicule",
-                            ICONE_POSITION, true),
+                            ICONE_CONTROLE, true),
                     new Entree("Messagerie Dispatching", "chauffeur/chat.fxml", "Communication",
-                            ICONE_EQUIPE, true),
+                            ICONE_MESSAGE, true),
                     new Entree("Intervention exceptionnelle", "chauffeur/exceptional.fxml", "Impossibilité justifiée",
-                            ICONE_ALERTE, true),
+                            ICONE_URGENCE, true),
                     new Entree("Historique des missions", "chauffeur/history.fxml", "Archives",
-                            ICONE_COLONNES, false));
+                            ICONE_HISTORIQUE, false));
         };
     }
 

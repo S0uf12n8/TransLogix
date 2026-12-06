@@ -14,7 +14,6 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.layout.Region;
-import javafx.scene.shape.Rectangle;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
@@ -127,15 +126,5 @@ final class ComptableUi {
                 setGraphic(badge);
             }
         };
-    }
-
-    /** Rounded clip so the tinted circle of a KPI card stays inside it (same as the admin dashboard). */
-    static void arrondir(Region carte) {
-        Rectangle clip = new Rectangle();
-        clip.setArcWidth(28);
-        clip.setArcHeight(28);
-        clip.widthProperty().bind(carte.widthProperty());
-        clip.heightProperty().bind(carte.heightProperty());
-        carte.setClip(clip);
     }
 }

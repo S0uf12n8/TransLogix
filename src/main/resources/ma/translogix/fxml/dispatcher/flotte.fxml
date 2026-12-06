@@ -32,21 +32,21 @@
     </HBox>
 
     <HBox spacing="16">
-        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+        <VBox styleClass="card, stat-card" HBox.hgrow="ALWAYS" spacing="6">
             <Label text="V&#233;hicules en service" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
                 <Label fx:id="valeurEnService" text="0" styleClass="kpi-value,value-green"/>
                 <Label fx:id="totalVehicules" text="/ 0" styleClass="kpi-unit"/>
             </HBox>
         </VBox>
-        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+        <VBox styleClass="card, stat-card" HBox.hgrow="ALWAYS" spacing="6">
             <Label text="En maintenance" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
                 <Label fx:id="valeurMaintenance" text="0" styleClass="kpi-value,value-orange"/>
                 <Label fx:id="horsService" text="" styleClass="kpi-unit"/>
             </HBox>
         </VBox>
-        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+        <VBox styleClass="card, stat-card" HBox.hgrow="ALWAYS" spacing="6">
             <Label text="Missions en cours" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
                 <Label fx:id="valeurMissions" text="0" styleClass="kpi-value"/>

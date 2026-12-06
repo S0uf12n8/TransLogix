@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -46,7 +47,6 @@
         </columnConstraints>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="0">
-            <Circle radius="45" styleClass="kpi-decor-sky" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Net total affiché" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -58,7 +58,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="1">
-            <Circle radius="45" styleClass="kpi-decor-green" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Salaires réglés" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -70,7 +69,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="2">
-            <Circle radius="45" styleClass="kpi-decor-orange" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Reste à régler" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -82,7 +80,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="3">
-            <Circle radius="45" styleClass="kpi-decor-sky" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Employés concernés" styleClass="kpi-title"/>
                 <Label fx:id="valeurEmployes" text="0" styleClass="kpi-value"/>
@@ -91,7 +88,7 @@
         </StackPane>
     </GridPane>
 
-    <VBox styleClass="panel" spacing="12">
+    <VBox styleClass="panel">
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
                 <Label text="Recherche et filtres" styleClass="panel-title"/>
@@ -102,22 +99,24 @@
             <Button text="Réinitialiser" onAction="#reinitialiser" styleClass="btn-secondary" minWidth="-Infinity"/>
             <Button text="Actualiser" onAction="#rafraichir" styleClass="btn-secondary" minWidth="-Infinity"/>
         </HBox>
-        <TextField fx:id="recherche" promptText="Rechercher un numéro, un employé, un matricule..."
-                   styleClass="search-field"/>
-        <HBox alignment="CENTER_LEFT" spacing="12">
-            <VBox spacing="4">
-                <Label text="MOIS" styleClass="muted"/>
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="Recherche" styleClass="filter-label"/>
+                <TextField fx:id="recherche" promptText="Num&#233;ro, employ&#233;, matricule..." prefWidth="260"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="Mois" styleClass="filter-label"/>
                 <ComboBox fx:id="filtrePeriode" prefWidth="150" promptText="Tous les mois"/>
             </VBox>
-            <VBox spacing="4">
-                <Label text="STATUT" styleClass="muted"/>
+            <VBox styleClass="filter-field">
+                <Label text="Statut" styleClass="filter-label"/>
                 <ComboBox fx:id="filtreStatut" prefWidth="160" promptText="Tous les statuts"/>
             </VBox>
-            <VBox spacing="4">
-                <Label text="EMPLOYÉ" styleClass="muted"/>
-                <ComboBox fx:id="filtreEmploye" prefWidth="220" promptText="Tous les employés"/>
+            <VBox styleClass="filter-field">
+                <Label text="Employ&#233;" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreEmploye" prefWidth="220" promptText="Tous les employ&#233;s"/>
             </VBox>
-        </HBox>
+        </FlowPane>
     </VBox>
 
     <!-- First table of the page: the top-bar Imprimer action prints these payroll records. -->

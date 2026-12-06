@@ -26,6 +26,7 @@ import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
 import ma.translogix.service.Rapport;
+import ma.translogix.util.Navigator;
 
 /** Section 12 : Historique des missions (recherche + filtre de statut / dates + export CSV). */
 public class HistoryController {
@@ -51,6 +52,9 @@ public class HistoryController {
         }
         histStatus.setItems(FXCollections.observableArrayList(statuts));
         histStatus.getSelectionModel().selectFirst();
+        // Le graphique du tableau de bord ouvre l'historique filtré sur le statut cliqué (« Livrée », « Facturée », « Annulée »).
+        Navigator.filtre("chauffeur/history.fxml", String.class).filter(histStatus.getItems()::contains)
+                .ifPresent(histStatus::setValue);
 
         TableUtil.text(colRef, r -> r.ref, "cell-bold800");
         TableUtil.node(colRoute, r -> MissionsController.route(r.from, r.to));

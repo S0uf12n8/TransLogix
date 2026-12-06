@@ -22,7 +22,6 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -30,8 +29,10 @@ import javafx.scene.control.TextField;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.Imprimable;
+import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.dao.CritereMission;
 import ma.translogix.model.Client;
 import ma.translogix.model.Employe;
@@ -44,6 +45,7 @@ import ma.translogix.service.MissionService;
 import ma.translogix.service.Rapport;
 import ma.translogix.service.RapportService;
 import ma.translogix.service.TypeRapport;
+import ma.translogix.util.Navigator;
 
 /** "Ordres & Trajets" ([H5]): Hamid's orders table on real missions, with the status actions of MissionService. */
 public class MissionsController implements Imprimable {
@@ -73,12 +75,18 @@ public class MissionsController implements Imprimable {
     @FXML private NumberAxis axeStatuts;
     @FXML private Label sousTitreStatuts;
 
+    /** This page, as the Gérant's dashboard opens it with a status to filter on. */
+    private static final String PAGE = "dispatcher/missions.fxml";
+
     private final MissionService service = AppContext.missionService();
     private final ObservableList<Ligne> donnees = FXCollections.observableArrayList();
+    /** Status label chosen on the chart (or given by the dashboard): the table shows only those missions. */
+    private final SelectionGraphique<String> selectionStatut = new SelectionGraphique<>();
     private Map<Long, Vehicule> vehicules = Map.of();
     private Map<Long, Employe> employes = Map.of();
     private Map<Long, Client> clients = Map.of();
     private List<Mission> missionsChargees = List.of();
+    private long totalMissions;
 
     @FXML
     private void initialize() {
@@ -105,6 +113,11 @@ public class MissionsController implements Imprimable {
         recherche.textProperty().addListener((obs, avant, apres) -> appliquerRecherche());
         filtreChauffeur.textProperty().addListener((obs, avant, apres) -> appliquerRecherche());
         filtreVille.textProperty().addListener((obs, avant, apres) -> appliquerRecherche());
+        Navigator.filtre(PAGE, String.class).ifPresent(selectionStatut.valeurProperty()::set);
+        selectionStatut.valeurProperty().addListener((obs, avant, statut) -> {
+            appliquerRecherche();
+            afficherSousTitre();
+        });
 
         if (DispatcherUi.lectureSeule()) {
             DispatcherUi.masquer(boutonNouvelle);
@@ -291,12 +304,18 @@ public class MissionsController implements Imprimable {
         appliquerRecherche();
     }
 
-    /** Builds the criteria only; the reference / driver / city filtering belongs to MissionService and the DAO. */
+    /**
+     * Builds the criteria only; the reference / driver / city filtering belongs to MissionService and the DAO.
+     * The status chosen on the chart only narrows what is displayed, like the search box.
+     */
     private void appliquerRecherche() {
         CritereMission critere = new CritereMission(recherche.getText(), filtreChauffeur.getText(),
                 filtreVille.getText());
         List<Mission> missions = DispatcherUi.charger(() -> service.rechercher(critere), List.of());
-        donnees.setAll(missions.stream().map(this::ligne).toList());
+        String statut = selectionStatut.getValeur();
+        donnees.setAll(missions.stream()
+                .filter(m -> statut == null || m.getStatut().getLibelle().equals(statut))
+                .map(this::ligne).toList());
         table.refresh();
     }
 
@@ -335,8 +354,7 @@ public class MissionsController implements Imprimable {
             serie.getData().add(point);
             long nombre = partie.nombre();
             String detail = partie.libelle() + " : " + nombre + " mission(s)";
-            DispatcherUi.quandAffiche(point.nodeProperty(),
-                    noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            GraphiqueInteractif.selectionnable(point.nodeProperty(), detail, partie.libelle(), selectionStatut);
         }
         axeStatuts.setTickUnit(1);
         axeStatuts.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeStatuts) {
@@ -345,7 +363,15 @@ public class MissionsController implements Imprimable {
                 return String.valueOf(valeur.intValue());
             }
         });
-        sousTitreStatuts.setText(total + (total > 1 ? " missions" : " mission") + " · cycle de vie");
+        totalMissions = total;
+        afficherSousTitre();
+    }
+
+    /** Says when the table is filtered: the dashboard may ask for a status this chart does not draw. */
+    private void afficherSousTitre() {
+        String statut = selectionStatut.getValeur();
+        sousTitreStatuts.setText(totalMissions + (totalMissions > 1 ? " missions" : " mission") + " · cycle de vie"
+                + (statut == null ? "" : " · tableau filtré : " + statut));
     }
 
     static String nom(Employe e) {

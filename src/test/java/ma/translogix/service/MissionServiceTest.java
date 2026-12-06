@@ -428,4 +428,13 @@ class MissionServiceTest {
         assertEquals(new MissionService.Part("Disponibles", 0), apres.get(0));
         assertEquals(new MissionService.Part("En mission", 1), apres.get(1));
     }
+
+    /** The fleet table filters with the same rule as the pie chart: the vehicle status comes first. */
+    @Test
+    void unCamionEstClasseSelonSonStatutAvantSaMission() {
+        assertEquals("Disponibles", MissionService.disponibilite(StatutVehicule.EN_SERVICE, false));
+        assertEquals("En mission", MissionService.disponibilite(StatutVehicule.EN_SERVICE, true));
+        assertEquals("Indisponibles", MissionService.disponibilite(StatutVehicule.MAINTENANCE, true));
+        assertEquals("Indisponibles", MissionService.disponibilite(StatutVehicule.HORS_SERVICE, false));
+    }
 }
