@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import ma.translogix.dao.AuditDao;
+import ma.translogix.dao.ClientDao;
+import ma.translogix.dao.CongeDao;
 import ma.translogix.dao.DocumentConformiteDao;
 import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
@@ -13,6 +15,8 @@ import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
 import ma.translogix.dao.jdbc.JdbcAuditDao;
+import ma.translogix.dao.jdbc.JdbcClientDao;
+import ma.translogix.dao.jdbc.JdbcCongeDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
@@ -80,26 +84,30 @@ public final class AppContext {
     private static final AuthService AUTH_SERVICE =
             new AuthService(UTILISATEUR_DAO, AUDIT_SERVICE, Clock.systemDefaultZone());
 
-    // RH module ([M2], [M4]): employees and compliance documents in MySQL when the database is available
-    // (Persistance: DB_URL set and reachable), otherwise in memory. Leave requests stay in memory for now.
+    // RH module ([M2], [M4]): employees, compliance documents and leave requests in MySQL when the database
+    // is available (Persistance: DB_URL set and reachable), otherwise in memory.
     private static final EmployeDao EMPLOYE_DAO = PERSISTANCE.connexion()
             .<EmployeDao>map(JdbcEmployeDao::new).orElseGet(InMemoryEmployeDao::new);
     private static final DocumentConformiteDao DOCUMENT_CONFORMITE_DAO = PERSISTANCE.connexion()
             .<DocumentConformiteDao>map(JdbcDocumentConformiteDao::new).orElseGet(InMemoryDocumentConformiteDao::new);
+    private static final CongeDao CONGE_DAO = PERSISTANCE.connexion()
+            .<CongeDao>map(JdbcCongeDao::new).orElseGet(InMemoryCongeDao::new);
     private static final EmployeService EMPLOYE_SERVICE = new EmployeService(EMPLOYE_DAO, Clock.systemDefaultZone());
     private static final ConformiteService CONFORMITE_SERVICE =
             new ConformiteService(DOCUMENT_CONFORMITE_DAO, EMPLOYE_DAO, Clock.systemDefaultZone());
     private static final CongeService CONGE_SERVICE =
-            new CongeService(new InMemoryCongeDao(), EMPLOYE_SERVICE, Clock.systemDefaultZone());
+            new CongeService(CONGE_DAO, EMPLOYE_SERVICE, Clock.systemDefaultZone());
     // Comptable module ([C2], [C3]): in memory until the JDBC DAOs of [C5] exist.
-    private static final InMemoryClientDao CLIENT_DAO = new InMemoryClientDao();
+    private static final ClientDao CLIENT_DAO = PERSISTANCE.connexion()
+            .<ClientDao>map(JdbcClientDao::new).orElseGet(InMemoryClientDao::new);
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
     // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
+    // Missions read approved leave from CONGE_SERVICE (#90), so it must be built before them.
     private static final VehiculeDao VEHICULE_DAO = new InMemoryVehiculeDao();
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
     private static final MissionService MISSION_SERVICE = new MissionService(new InMemoryMissionDao(), VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
             new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
@@ -265,6 +273,9 @@ public final class AppContext {
 
     /** Demo clients from contable.html (names, ICE, phones). */
     private static void semerClients() {
+        if (!CLIENT_SERVICE.lister().isEmpty()) {
+            return;
+        }
         CLIENT_SERVICE.creer("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
                 null, "Zone industrielle Ain Sebaa, Casablanca", Client.DELAI_PAR_DEFAUT);
         CLIENT_SERVICE.creer("Atlas Prime Transports", "002136985000047", "0537 72 64 11",
