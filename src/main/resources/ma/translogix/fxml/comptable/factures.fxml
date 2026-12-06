@@ -6,6 +6,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -42,24 +43,40 @@
             <TextField fx:id="recherche" promptText="Rechercher une facture..." prefWidth="280" styleClass="search-field"/>
         </HBox>
 
-        <!-- Combined filters: all criteria are ANDed, the free-text field is ORed across number/client/traffic. -->
-        <HBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 0 0 12 0;">
-            <Label text="Statut" styleClass="muted"/>
-            <ComboBox fx:id="filtreStatut" prefWidth="130"/>
-            <Label text="Client" styleClass="muted"/>
-            <ComboBox fx:id="filtreClient" prefWidth="180"/>
-            <Label text="Du" styleClass="muted"/>
-            <DatePicker fx:id="filtreDu" prefWidth="130" promptText="Date début"/>
-            <Label text="Au" styleClass="muted"/>
-            <DatePicker fx:id="filtreAu" prefWidth="130" promptText="Date fin"/>
-            <Label text="TTC min" styleClass="muted"/>
-            <TextField fx:id="filtreMontantMin" promptText="0,00" prefWidth="85"/>
-            <Label text="TTC max" styleClass="muted"/>
-            <TextField fx:id="filtreMontantMax" promptText="—" prefWidth="85"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="boutonReset" text="Réinitialiser les filtres" onAction="#reinitialiser"
-                    styleClass="btn-secondary" minWidth="-Infinity"/>
-        </HBox>
+        <!-- Combined filters: all criteria are ANDed, the free-text field is ORed across number/client/traffic.
+             Each label sits above its field; the bar wraps on narrow windows instead of truncating labels. -->
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="Statut" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreStatut" prefWidth="150"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="Client" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreClient" prefWidth="170"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="&#201;mise du" styleClass="filter-label"/>
+                <DatePicker fx:id="filtreDu" prefWidth="130" promptText="jj/mm/aaaa"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="au" styleClass="filter-label"/>
+                <DatePicker fx:id="filtreAu" prefWidth="130" promptText="jj/mm/aaaa"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="TTC min (MAD)" styleClass="filter-label"/>
+                <TextField fx:id="filtreMontantMin" promptText="0,00" prefWidth="100"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="TTC max (MAD)" styleClass="filter-label"/>
+                <TextField fx:id="filtreMontantMax" promptText="Aucun" prefWidth="100"/>
+            </VBox>
+            <Button fx:id="boutonReset" text="R&#233;initialiser" onAction="#reinitialiser"
+                    styleClass="btn-ghost" minWidth="-Infinity">
+                <graphic>
+                    <SVGPath content="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5" styleClass="btn-icon-outline"/>
+                </graphic>
+            </Button>
+        </FlowPane>
 
         <TableView fx:id="table" fixedCellSize="52" prefHeight="440" styleClass="flat-table">
             <columnResizePolicy>
@@ -69,7 +86,7 @@
                 <Label text="Aucune facture ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colNumero" text="R&#201;F&#201;RENCE" prefWidth="115" minWidth="105"/>
+                <TableColumn fx:id="colNumero" text="R&#201;F&#201;RENCE" prefWidth="135" minWidth="130"/>
                 <TableColumn fx:id="colClient" text="CLIENT" prefWidth="170" minWidth="130"/>
                 <TableColumn fx:id="colEmission" text="DATE &#201;MISSION" prefWidth="100" minWidth="90"/>
                 <TableColumn fx:id="colEcheance" text="&#201;CH&#201;ANCE" prefWidth="95" minWidth="85"/>

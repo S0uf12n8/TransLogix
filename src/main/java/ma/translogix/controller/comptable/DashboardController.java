@@ -90,9 +90,6 @@ public class DashboardController {
     @FXML
     private void initialize() {
         salutation.setText(Session.estConnecte() ? "Bonjour, " + Session.utilisateur().getNomComplet() : "Bonjour");
-        for (Region carte : List.of(kpiChiffre, kpiEncaissements, kpiCreances, kpiRecus)) {
-            ComptableUi.arrondir(carte);
-        }
 
         colNumero.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNumero()));
         colNumero.setCellFactory(col -> ComptableUi.texte("cell-strong"));
@@ -246,7 +243,6 @@ public class DashboardController {
         totalCa.setText("Total : " + Formats.mad(total));
         sousTitreCa.setText(nbMois + " derniers mois, en MAD HT");
     }
-
 
     private void remplirActions(FactureService.Synthese s) {
         listeActions.getChildren().clear();

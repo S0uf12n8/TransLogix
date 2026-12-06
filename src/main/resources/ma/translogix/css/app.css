@@ -64,22 +64,29 @@
 }
 .nav-item, .logout {
     -fx-background-color: transparent;
-    -fx-text-fill: #aeb8c9;
+    -fx-text-fill: #94a3b8;
     -fx-font-size: 13px;
     -fx-alignment: center-left;
-    -fx-padding: 11 13;
-    -fx-background-radius: 10;
+    -fx-padding: 9 12 9 11;
+    -fx-min-height: 38;
+    -fx-background-radius: 8;
+    /* Transparent left edge so the active marker does not shift the label. */
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 0 8 8 0;
     -fx-cursor: hand;
 }
 .nav-item:hover {
-    -fx-background-color: #263248;
-    -fx-text-fill: white;
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-text-fill: #e2e8f0;
 }
-.nav-item.active {
-    -fx-background-color: #f97316;
+/* Active page: soft highlight + orange marker on the left edge, not a filled orange pill. */
+.nav-item.active, .nav-item.active:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 0 8 8 0;
+    -fx-border-color: transparent transparent transparent #f97316;
     -fx-text-fill: white;
     -fx-font-weight: bold;
-    -fx-effect: dropshadow(gaussian, rgba(249, 115, 22, 0.3), 12, 0, 0, 4);
 }
 .nav-item:disabled {
     -fx-opacity: 0.4;
@@ -247,6 +254,12 @@
     -fx-background-radius: 14;
     -fx-padding: 20;
 }
+/* Hover: the card lifts slightly (KPI cards and the small stat cards of dispatcher/RH pages). */
+.kpi-card:hover, .stat-card:hover {
+    -fx-border-color: #cbd5e1;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.10), 18, 0, 0, 6);
+    -fx-translate-y: -2;
+}
 .kpi-title {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -273,20 +286,29 @@
     -fx-text-fill: #94a3b8;
 }
 .icon-orange, .icon-sky, .icon-red, .icon-green {
-    -fx-min-width: 42;
-    -fx-min-height: 42;
-    -fx-max-width: 42;
-    -fx-max-height: 42;
-    -fx-background-radius: 12;
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-max-width: 40;
+    -fx-max-height: 40;
+    -fx-background-radius: 10;
 }
 .icon-orange { -fx-background-color: #fff1e7; }
 .icon-sky    { -fx-background-color: #e0f2fe; }
 .icon-red    { -fx-background-color: #fee2e2; }
 .icon-green  { -fx-background-color: #dcfce7; }
-.icon-orange .svg { -fx-fill: #ea580c; }
-.icon-sky .svg    { -fx-fill: #0284c7; }
-.icon-red .svg    { -fx-fill: #dc2626; }
-.icon-green .svg  { -fx-fill: #16a34a; }
+/* Outline icons (same 24x24 stroke style as the sidebar). */
+.icon-orange .svg, .icon-sky .svg, .icon-red .svg, .icon-green .svg {
+    -fx-fill: transparent;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-scale-x: 0.85;
+    -fx-scale-y: 0.85;
+}
+.icon-orange .svg { -fx-stroke: #ea580c; }
+.icon-sky .svg    { -fx-stroke: #0284c7; }
+.icon-red .svg    { -fx-stroke: #dc2626; }
+.icon-green .svg  { -fx-stroke: #16a34a; }
 .foot-green { -fx-text-fill: #059669; -fx-font-size: 11px; -fx-font-weight: bold; }
 .foot-red   { -fx-text-fill: #dc2626; -fx-font-size: 11px; -fx-font-weight: bold; }
 .foot-amber { -fx-text-fill: #d97706; -fx-font-size: 11px; -fx-font-weight: bold; }
@@ -422,13 +444,29 @@
 .nav-item {
     -fx-graphic-text-gap: 12;
 }
-.nav-icon {
-    -fx-fill: #aeb8c9;
-    -fx-scale-x: 0.68;
-    -fx-scale-y: 0.68;
+/* Outline icons (NavigationMenu): 24x24 strokes scaled into a fixed 20x20 box. */
+.nav-icon-box {
+    -fx-min-width: 20;
+    -fx-pref-width: 20;
+    -fx-max-width: 20;
+    -fx-min-height: 20;
+    -fx-pref-height: 20;
+    -fx-max-height: 20;
 }
-.nav-item:hover .nav-icon, .nav-item.active .nav-icon {
-    -fx-fill: white;
+.nav-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #7c889c;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-scale-x: 0.82;
+    -fx-scale-y: 0.82;
+}
+.nav-item:hover .nav-icon {
+    -fx-stroke: #e2e8f0;
+}
+.nav-item.active .nav-icon {
+    -fx-stroke: #fb923c;
 }
 .btn-icon {
     -fx-fill: #334155;
@@ -440,12 +478,6 @@
     -fx-scale-x: 0.6;
     -fx-scale-y: 0.6;
 }
-
-/* =========================== KPI DECOR (mockup .kpi:after) =========================== */
-.kpi-decor-orange { -fx-fill: #fff1e7; }
-.kpi-decor-sky    { -fx-fill: #e0f2fe; }
-.kpi-decor-red    { -fx-fill: #fee2e2; }
-.kpi-decor-green  { -fx-fill: #dcfce7; }
 
 /* =========================== CHIPS, BADGES, LINKS =========================== */
 .chip-demo {
@@ -921,4 +953,83 @@
     -fx-border-color: #fde68a;
     -fx-border-radius: 8;
     -fx-padding: 8 10;
+}
+
+/* =========================== FILTER BAR (label above each field) =========================== */
+.filter-bar {
+    -fx-padding: 14 20 16 20;
+    -fx-border-color: transparent transparent #f1f5f9 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.filter-field {
+    -fx-spacing: 5;
+}
+.filter-error {
+    -fx-padding: 0 20 12 20;
+}
+.filter-label {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748b;
+}
+.filter-bar .combo-box, .filter-bar .date-picker, .filter-bar .text-field {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8;
+    -fx-pref-height: 34;
+    -fx-font-size: 12px;
+    -fx-prompt-text-fill: #94a3b8;
+}
+.filter-bar .text-field {
+    -fx-padding: 0 10;
+}
+.filter-bar .date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.filter-bar .combo-box:hover, .filter-bar .date-picker:hover, .filter-bar .text-field:hover {
+    -fx-border-color: #cbd5e1;
+}
+.filter-bar .combo-box:focused, .filter-bar .date-picker:focused, .filter-bar .text-field:focused {
+    -fx-border-color: #fb923c;
+}
+.filter-bar .combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1e293b;
+    -fx-padding: 0 4 0 10;
+}
+.filter-bar .combo-box .arrow-button, .filter-bar .date-picker .arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 10 0 6;
+}
+.filter-bar .combo-box .arrow {
+    -fx-background-color: #64748b;
+}
+.filter-bar .date-picker .calendar-button .calendar-icon, .filter-bar .date-picker .arrow-button .arrow {
+    -fx-background-color: #64748b;
+}
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-text-fill: #475569;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 10;
+    -fx-pref-height: 34;
+    -fx-graphic-text-gap: 6;
+    -fx-cursor: hand;
+}
+.btn-ghost:hover {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #172033;
+}
+.btn-icon-outline {
+    -fx-fill: transparent;
+    -fx-stroke: #64748b;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-scale-x: 0.6;
+    -fx-scale-y: 0.6;
 }

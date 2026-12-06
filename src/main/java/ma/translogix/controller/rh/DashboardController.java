@@ -22,7 +22,6 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.ExportRapport;
@@ -88,9 +87,6 @@ public class DashboardController implements Imprimable {
     @FXML
     private void initialize() {
         salutation.setText(Session.estConnecte() ? "Bienvenue, " + Session.utilisateur().getNomComplet() : "Bienvenue");
-        for (Region carte : List.of(kpiEffectif, kpiChauffeurs, kpiAlertes, kpiConges)) {
-            RhUi.arrondir(carte);
-        }
 
         colEmploye.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colEmploye.setCellFactory(col -> RhUi.doubleLigne(Employe::getNomComplet, Employe::getMatricule));

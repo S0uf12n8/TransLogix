@@ -77,7 +77,10 @@ public class ShellController implements Navigator.Hote {
                 SVGPath icone = new SVGPath();
                 icone.setContent(entree.icone());
                 icone.getStyleClass().add("nav-icon");
-                bouton.setGraphic(icone);
+                // Fixed-size box: every label starts at the same x, whatever the drawing's own bounds.
+                StackPane boite = new StackPane(icone);
+                boite.getStyleClass().add("nav-icon-box");
+                bouton.setGraphic(boite);
             }
             bouton.setOnAction(e -> Navigator.ouvrir(entree.fxml()));
             boutons.put(entree.fxml(), bouton);

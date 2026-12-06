@@ -62,10 +62,6 @@ public class JournalController {
         configurerColonnes();
         configurerFiltres();
 
-        for (Region carte : List.of(kpiTotal, kpiReussis, kpiRefuses)) {
-            ComptableUi.arrondir(carte);
-        }
-
         rafraichir();
     }
 
