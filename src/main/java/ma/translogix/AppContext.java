@@ -14,6 +14,7 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.IncidentDao;
 import ma.translogix.dao.MissionDao;
+import ma.translogix.dao.UniteDeTravail;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
@@ -26,6 +27,7 @@ import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
 import ma.translogix.dao.jdbc.JdbcIncidentDao;
 import ma.translogix.dao.jdbc.JdbcMissionDao;
+import ma.translogix.dao.jdbc.JdbcUniteDeTravail;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
 import ma.translogix.dao.jdbc.JdbcVehiculeDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
@@ -119,9 +121,12 @@ public final class AppContext {
             .<VehiculeDao>map(JdbcVehiculeDao::new).orElseGet(InMemoryVehiculeDao::new);
     private static final MissionDao MISSION_DAO = PERSISTANCE.connexion()
             .<MissionDao>map(JdbcMissionDao::new).orElseGet(InMemoryMissionDao::new);
+    // #80: bookings run in one transaction (MySQL) or under one application lock (memory).
+    private static final UniteDeTravail UNITE_DE_TRAVAIL = PERSISTANCE.connexion()
+            .<UniteDeTravail>map(JdbcUniteDeTravail::new).orElseGet(UniteDeTravail::verrouLocal);
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
     private static final MissionService MISSION_SERVICE = new MissionService(MISSION_DAO, VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone(), UNITE_DE_TRAVAIL);
     // Fuel vouchers and incidents are in MySQL when the database is available.
     private static final BonCarburantDao BON_CARBURANT_DAO = PERSISTANCE.connexion()
             .<BonCarburantDao>map(JdbcBonCarburantDao::new).orElseGet(InMemoryBonCarburantDao::new);

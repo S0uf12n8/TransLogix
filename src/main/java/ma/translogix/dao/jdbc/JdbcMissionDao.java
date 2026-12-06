@@ -47,6 +47,10 @@ public class JdbcMissionDao implements MissionDao {
             "SELECT statut, COUNT(*) AS total FROM missions GROUP BY statut";
     private static final String VEHICULES_EN_MISSION =
             "SELECT DISTINCT vehicule_id FROM missions WHERE statut = ?";
+    // Row locks for #80. Always the vehicle first, then the driver: every transaction takes them in the
+    // same order, so two dispatchers can wait for each other but never deadlock.
+    private static final String VERROU_VEHICULE = "SELECT id FROM vehicules WHERE id = ? FOR UPDATE";
+    private static final String VERROU_CHAUFFEUR = "SELECT id FROM employes WHERE id = ? FOR UPDATE";
 
     private final ConnexionBase base;
 
@@ -184,6 +188,38 @@ public class JdbcMissionDao implements MissionDao {
         });
         if (lignes == 0) {
             throw new IllegalArgumentException("Mission inconnue : " + mission.getId());
+        }
+    }
+
+    /**
+     * Locks the vehicle row, then the driver row, until the transaction ends. A second dispatcher booking the
+     * same truck waits here; when the first one commits, MySQL's default isolation (REPEATABLE READ) takes
+     * the second one's snapshot at its first plain SELECT, i.e. after the wait, so it sees the new mission.
+     * @throws IllegalStateException outside a transaction (the lock would be released at once)
+     */
+    @Override
+    public void verrouillerRessources(Long vehiculeId, Long chauffeurId) {
+        if (base.transactionEnCours() == null) {
+            throw new IllegalStateException("verrouillerRessources() doit être appelé dans une UniteDeTravail.");
+        }
+        SqlErreurs.executer(() -> {
+            try (Connection c = base.ouvrir()) {
+                verrouiller(c, VERROU_VEHICULE, vehiculeId);
+                verrouiller(c, VERROU_CHAUFFEUR, chauffeurId);
+            }
+            return null;
+        });
+    }
+
+    private static void verrouiller(Connection c, String sql, Long id) throws SQLException {
+        if (id == null) {
+            return;
+        }
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next(); // the lock is taken by the query; the row itself is not needed
+            }
         }
     }
 
