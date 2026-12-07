@@ -6,23 +6,32 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import ma.translogix.dao.AuditDao;
+import ma.translogix.dao.BonCarburantDao;
 import ma.translogix.dao.DocumentConformiteDao;
 import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
+import ma.translogix.dao.IncidentDao;
+import ma.translogix.dao.MissionDao;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
 import ma.translogix.dao.jdbc.JdbcAuditDao;
+import ma.translogix.dao.jdbc.JdbcBonCarburantDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
+import ma.translogix.dao.jdbc.JdbcIncidentDao;
+import ma.translogix.dao.jdbc.JdbcMissionDao;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
+import ma.translogix.dao.jdbc.JdbcVehiculeDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
+import ma.translogix.dao.memory.InMemoryBonCarburantDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
 import ma.translogix.dao.memory.InMemoryCongeDao;
 import ma.translogix.dao.memory.InMemoryDocumentConformiteDao;
 import ma.translogix.dao.memory.InMemoryEmployeDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
+import ma.translogix.dao.memory.InMemoryIncidentDao;
 import ma.translogix.dao.memory.InMemoryDepenseDao;
 import ma.translogix.dao.memory.InMemoryMissionDao;
 import ma.translogix.dao.memory.InMemoryPaieDao;
@@ -42,11 +51,13 @@ import ma.translogix.model.Utilisateur;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.AuditService;
 import ma.translogix.service.AuthService;
+import ma.translogix.service.BonCarburantService;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.ConformiteService;
 import ma.translogix.service.CongeService;
 import ma.translogix.service.DepenseService;
 import ma.translogix.service.FactureService;
+import ma.translogix.service.IncidentService;
 import ma.translogix.service.PaieService;
 import ma.translogix.service.TresorerieService;
 import ma.translogix.service.MissionService;
@@ -95,11 +106,23 @@ public final class AppContext {
     private static final InMemoryClientDao CLIENT_DAO = new InMemoryClientDao();
     private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
-    // Dispatcher module ([H2]-[H4]): in memory until the JDBC DAOs of [H6] exist.
-    private static final VehiculeDao VEHICULE_DAO = new InMemoryVehiculeDao();
+    // Dispatcher module ([H6]): vehicles and missions are in MySQL when the database is available.
+    private static final VehiculeDao VEHICULE_DAO = PERSISTANCE.connexion()
+            .<VehiculeDao>map(JdbcVehiculeDao::new).orElseGet(InMemoryVehiculeDao::new);
+    private static final MissionDao MISSION_DAO = PERSISTANCE.connexion()
+            .<MissionDao>map(JdbcMissionDao::new).orElseGet(InMemoryMissionDao::new);
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
-    private static final MissionService MISSION_SERVICE = new MissionService(new InMemoryMissionDao(), VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, Clock.systemDefaultZone());
+    private static final MissionService MISSION_SERVICE = new MissionService(MISSION_DAO, VEHICULE_DAO,
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
+    // Fuel vouchers and incidents are in MySQL when the database is available.
+    private static final BonCarburantDao BON_CARBURANT_DAO = PERSISTANCE.connexion()
+            .<BonCarburantDao>map(JdbcBonCarburantDao::new).orElseGet(InMemoryBonCarburantDao::new);
+    private static final IncidentDao INCIDENT_DAO = PERSISTANCE.connexion()
+            .<IncidentDao>map(JdbcIncidentDao::new).orElseGet(InMemoryIncidentDao::new);
+    private static final BonCarburantService BON_CARBURANT_SERVICE = new BonCarburantService(BON_CARBURANT_DAO,
+            MISSION_SERVICE, Clock.systemDefaultZone());
+    private static final IncidentService INCIDENT_SERVICE = new IncidentService(INCIDENT_DAO,
+            MISSION_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
             new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
@@ -136,8 +159,12 @@ public final class AppContext {
         semerRh(LocalDate.now());
         semerClients();
         LocalDateTime maintenant = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
-        semerDispatcher(maintenant);
-        semerFactures(maintenant.toLocalDate());
+        // Dispatcher and invoice demo rows go into an empty mission table only: replaying them would create the
+        // same missions on the same trucks again, and the no-overlap rule would stop the app at startup.
+        if (MISSION_DAO.findAll().isEmpty()) {
+            semerDispatcher(maintenant);
+            semerFactures(maintenant.toLocalDate());
+        }
         demarrageTermine = true;
     }
 
@@ -241,6 +268,14 @@ public final class AppContext {
 
     public static MissionService missionService() {
         return MISSION_SERVICE;
+    }
+
+    public static BonCarburantService bonCarburantService() {
+        return BON_CARBURANT_SERVICE;
+    }
+
+    public static IncidentService incidentService() {
+        return INCIDENT_SERVICE;
     }
 
     public static ClientService clientService() {
