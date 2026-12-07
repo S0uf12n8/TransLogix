@@ -12,8 +12,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import ma.translogix.controller.chauffeur.Rows.ExpenseRow;
+import ma.translogix.service.DeclarationsChauffeurService.SyntheseRecus;
+import ma.translogix.util.Formats;
 
-/** Section 3 : Reçus &amp; Carburant. */
+/** Section 3 : Reçus &amp; Carburant. Les reçus viennent de DepenseService, avec la décision du comptable. */
 public class ExpensesController {
     @FXML private TableView<ExpenseRow> table;
     @FXML private TableColumn<ExpenseRow, ?> colRef, colMission, colType, colStation, colAmount, colStatus;
@@ -38,7 +40,7 @@ public class ExpensesController {
             String query = q.trim().toLowerCase(Locale.FRENCH);
             filtered.setPredicate(r -> r.searchText().toLowerCase(Locale.FRENCH).contains(query));
         });
-        // Le montant en attente suit les ajouts faits depuis la modale.
+        // Les montants suivent la liste relue après chaque reçu transmis.
         ctx.expenseRows.addListener((ListChangeListener<ExpenseRow>) c -> refresh());
         Ui.echap(searchField);
         TableMenu.installer(table, r -> List.<MenuItem>of(
@@ -47,40 +49,13 @@ public class ExpensesController {
         refresh();
     }
 
-    /** Recalcule le cumul des reçus « En attente » et rafraîchit le tableau. */
+    /** Montants calculés par le service sur les reçus enregistrés (aucun chiffre saisi dans la page). */
     public void refresh() {
-        long pending = ctx.expenseRows.stream()
-                .filter(r -> "En attente".equals(r.statusLabel))
-                .mapToLong(r -> parseAmount(r.amount))
-                .sum();
-        long validated = ctx.expenseRows.stream()
-                .filter(r -> r.statusLabel != null
-                        && (r.statusLabel.contains("Validé") || r.statusLabel.contains("Remboursé")))
-                .mapToLong(r -> parseAmount(r.amount))
-                .sum();
-        driverPendingAmount.setText(formatAmount(pending) + " en attente");
-        validatedAmount.setText(formatAmount(validated));
+        SyntheseRecus synthese = ctx.syntheseRecus();
+        driverPendingAmount.setText(Formats.mad(synthese.enAttente()) + " en attente");
+        validatedAmount.setText(Formats.mad(synthese.valideCeMois()));
         fuelConsumption.setText("—"); // aucune mesure de consommation dans le service
         table.refresh();
-    }
-
-    /** « 1 500 MAD » -> 1500 (les espaces de regroupement sont ignorés). */
-    private static long parseAmount(String amount) {
-        if (amount == null) return 0;
-        String digits = amount.replaceAll("[^0-9]", "");
-        if (digits.isEmpty()) return 0;
-        try { return Long.parseLong(digits); }
-        catch (NumberFormatException e) { return 0; }
-    }
-
-    private static String formatAmount(long amount) {
-        return String.valueOf(amount).replaceAll("(\\d)(?=(\\d{3})+$)", "$1 ") + " MAD";
-    }
-
-    /** Ajout délégué au pont partagé (conservé pour compatibilité avec l'ancien shell). */
-    public void addReceipt(String tripRef, String type, String station, String amount) {
-        ctx.addReceipt(tripRef, type, station, amount);
-        refresh();
     }
 
     @FXML private void newReceipt() { ctx.openExpenseModal(); }

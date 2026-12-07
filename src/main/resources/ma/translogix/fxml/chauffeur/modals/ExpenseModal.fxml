@@ -53,7 +53,7 @@
             </VBox>
             <VBox spacing="6.0">
                <children>
-                  <Label styleClass="field-label" text="Volume (Litres gazole si applicable)" />
+                  <Label styleClass="field-label" text="Volume en litres (carburant uniquement, facultatif)" />
                   <TextField fx:id="liters" promptText="Ex: 120" styleClass="search" />
                </children>
             </VBox>
@@ -68,7 +68,7 @@
             <Button mnemonicParsing="false" onAction="#submit" styleClass="btn-primary" text="Transmettre" />
          </children>
       </HBox>
-      <Label styleClass="modal-note" text="Enregistré pour cette session uniquement : les frais et incidents n'ont pas encore de service côté serveur." />
+      <Label styleClass="modal-note" text="Le reçu est enregistré, daté d'aujourd'hui, et attend la validation du comptable." wrapText="true" />
    </children>
    <padding>
       <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />

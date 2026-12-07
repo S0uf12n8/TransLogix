@@ -87,17 +87,17 @@
             <VBox styleClass="panel-head">
                <children>
                   <Label styleClass="h3" text="Mes Signalements" />
-                  <Label styleClass="h3-sub" text="Pannes, accidents, menaces, vols et dangers déclarés pendant cette session (démo)." />
+                  <Label styleClass="h3-sub" text="Pannes, accidents et retards que vous avez déclarés, avec le statut donné par le dispatching." />
                </children>
             </VBox>
             <TableView fx:id="table" styleClass="tbl">
                <columns>
                   <TableColumn fx:id="colRef" prefWidth="150.0" sortable="false" text="N° SIGNALEMENT" />
                   <TableColumn fx:id="colMission" prefWidth="105.0" sortable="false" text="MISSION" />
-                  <TableColumn fx:id="colType" prefWidth="270.0" sortable="false" text="TYPE" />
+                  <TableColumn fx:id="colType" prefWidth="170.0" sortable="false" text="TYPE" />
                   <TableColumn fx:id="colSeverity" prefWidth="100.0" sortable="false" text="GRAVITÉ" />
                   <TableColumn fx:id="colLocation" prefWidth="230.0" sortable="false" text="LOCALISATION" />
-                  <TableColumn fx:id="colAttachment" prefWidth="130.0" sortable="false" text="PIÈCE JOINTE" />
+                  <TableColumn fx:id="colDetails" prefWidth="230.0" sortable="false" text="DÉTAILS" />
                   <TableColumn fx:id="colStatus" prefWidth="100.0" sortable="false" text="STATUT" />
                </columns>
                <placeholder>

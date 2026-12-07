@@ -39,7 +39,7 @@
             <VBox styleClass="panel, p-4" GridPane.columnIndex="1">
                <children>
                   <Label styleClass="fs-12, c-s500" text="En Attente Validation" />
-                  <Label fx:id="driverPendingAmount" styleClass="fs-24, fw-b, c-a600, pt-2" text="1 500 MAD" />
+                  <Label fx:id="driverPendingAmount" styleClass="fs-24, fw-b, c-a600, pt-2" text="0 MAD" />
                </children>
             </VBox>
             <VBox styleClass="panel, p-4" GridPane.columnIndex="2">

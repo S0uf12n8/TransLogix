@@ -8,10 +8,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import ma.translogix.controller.chauffeur.Rows.IncidentRow;
 
-/** Section 5 : Incidents &amp; Support. */
+/** Section 5 : Incidents &amp; Support. Les signalements viennent d'IncidentService (ceux du chauffeur). */
 public class IncidentsController {
     @FXML private TableView<IncidentRow> table;
-    @FXML private TableColumn<IncidentRow, ?> colRef, colMission, colType, colSeverity, colLocation, colAttachment, colStatus;
+    @FXML private TableColumn<IncidentRow, ?> colRef, colMission, colType, colSeverity, colLocation, colDetails, colStatus;
 
     private final EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
 
@@ -23,19 +23,13 @@ public class IncidentsController {
         TableUtil.text(colType, r -> r.type);
         TableUtil.node(colSeverity, r -> Ui.pill(r.severity, r.severityCls));
         TableUtil.text(colLocation, r -> r.location);
-        TableUtil.text(colAttachment, r -> r.attachment);
-        TableUtil.node(colStatus, r -> Ui.pill(r.status, "amber"));
+        TableUtil.text(colDetails, r -> r.details);
+        TableUtil.node(colStatus, r -> Ui.pill(r.status, r.statusCls));
         table.setItems(ctx.incidentRows);
         TableUtil.fit(table, ctx.incidentRows, 82);   // ligne vide « Aucun signalement… » : py-8 = 82 px
         TableMenu.installer(table, r -> List.<MenuItem>of(
                 TableMenu.copier("Copier le numéro de signalement", r.ref),
                 TableMenu.copier("Copier la localisation", r.location)), null);
-    }
-
-    /** Délègue au pont partagé : la ligne est ajoutée à incidentRows (et l'alerte notifiée). */
-    public void addIncident(String tripRef, String type, String severity, String location, String attachmentName) {
-        ctx.addIncident(tripRef, type, severity, location, attachmentName);
-        refresh();
     }
 
     public void refresh() { table.refresh(); }

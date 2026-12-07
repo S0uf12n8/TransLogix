@@ -15,6 +15,8 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.IncidentDao;
 import ma.translogix.dao.MissionDao;
+import ma.translogix.dao.PaiementDao;
+import ma.translogix.dao.UniteDeTravail;
 import ma.translogix.dao.UtilisateurDao;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.dao.DepenseDao;
@@ -25,8 +27,11 @@ import ma.translogix.dao.jdbc.JdbcCongeDao;
 import ma.translogix.dao.jdbc.JdbcDepenseDao;
 import ma.translogix.dao.jdbc.JdbcDocumentConformiteDao;
 import ma.translogix.dao.jdbc.JdbcEmployeDao;
+import ma.translogix.dao.jdbc.JdbcFactureDao;
 import ma.translogix.dao.jdbc.JdbcIncidentDao;
 import ma.translogix.dao.jdbc.JdbcMissionDao;
+import ma.translogix.dao.jdbc.JdbcPaiementDao;
+import ma.translogix.dao.jdbc.JdbcUniteDeTravail;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
 import ma.translogix.dao.jdbc.JdbcVehiculeDao;
 import ma.translogix.dao.memory.InMemoryAuditDao;
@@ -68,6 +73,7 @@ import ma.translogix.service.TresorerieService;
 import ma.translogix.service.MissionService;
 import ma.translogix.service.DashboardService;
 import ma.translogix.service.EmployeService;
+import ma.translogix.service.DeclarationsChauffeurService;
 import ma.translogix.service.EspaceChauffeurService;
 import ma.translogix.service.RapportService;
 import ma.translogix.service.StatistiquesDashboardService;
@@ -96,8 +102,8 @@ public final class AppContext {
     private static final AuthService AUTH_SERVICE =
             new AuthService(UTILISATEUR_DAO, AUDIT_SERVICE, Clock.systemDefaultZone());
 
-    // RH module ([M2], [M4]): employees and compliance documents in MySQL when the database is available
-    // (Persistance: DB_URL set and reachable), otherwise in memory. Leave requests stay in memory for now.
+    // RH module ([M2], [M4]): employees, compliance documents and leave requests in MySQL when the database
+    // is available (Persistance: DB_URL set and reachable), otherwise in memory.
     private static final EmployeDao EMPLOYE_DAO = PERSISTANCE.connexion()
             .<EmployeDao>map(JdbcEmployeDao::new).orElseGet(InMemoryEmployeDao::new);
     private static final DocumentConformiteDao DOCUMENT_CONFORMITE_DAO = PERSISTANCE.connexion()
@@ -109,19 +115,26 @@ public final class AppContext {
             new ConformiteService(DOCUMENT_CONFORMITE_DAO, EMPLOYE_DAO, Clock.systemDefaultZone());
     private static final CongeService CONGE_SERVICE =
             new CongeService(CONGE_DAO, EMPLOYE_SERVICE, Clock.systemDefaultZone());
-    // Comptable module ([C2], [C3]): clients in MySQL when the database is available.
+    // Comptable module ([C2], [C3], [C5]): MySQL when available, otherwise in memory.
     private static final ClientDao CLIENT_DAO = PERSISTANCE.connexion()
             .<ClientDao>map(JdbcClientDao::new).orElseGet(InMemoryClientDao::new);
-    private static final FactureDao FACTURE_DAO = new InMemoryFactureDao();
+    private static final FactureDao FACTURE_DAO = PERSISTANCE.connexion()
+            .<FactureDao>map(JdbcFactureDao::new).orElseGet(InMemoryFactureDao::new);
+    private static final PaiementDao PAIEMENT_DAO = PERSISTANCE.connexion()
+            .<PaiementDao>map(JdbcPaiementDao::new).orElseGet(InMemoryPaiementDao::new);
     private static final ClientService CLIENT_SERVICE = new ClientService(CLIENT_DAO, FACTURE_DAO);
+    // Missions read approved leave from CONGE_SERVICE (#90), so it must be built before them.
     // Dispatcher module ([H6]): vehicles and missions are in MySQL when the database is available.
     private static final VehiculeDao VEHICULE_DAO = PERSISTANCE.connexion()
             .<VehiculeDao>map(JdbcVehiculeDao::new).orElseGet(InMemoryVehiculeDao::new);
     private static final MissionDao MISSION_DAO = PERSISTANCE.connexion()
             .<MissionDao>map(JdbcMissionDao::new).orElseGet(InMemoryMissionDao::new);
+    // #80: bookings run in one transaction (MySQL) or under one application lock (memory).
+    private static final UniteDeTravail UNITE_DE_TRAVAIL = PERSISTANCE.connexion()
+            .<UniteDeTravail>map(JdbcUniteDeTravail::new).orElseGet(UniteDeTravail::verrouLocal);
     private static final VehiculeService VEHICULE_SERVICE = new VehiculeService(VEHICULE_DAO);
     private static final MissionService MISSION_SERVICE = new MissionService(MISSION_DAO, VEHICULE_DAO,
-            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone());
+            EMPLOYE_SERVICE, CLIENT_SERVICE, CONGE_SERVICE, Clock.systemDefaultZone(), UNITE_DE_TRAVAIL);
     // Fuel vouchers and incidents are in MySQL when the database is available.
     private static final BonCarburantDao BON_CARBURANT_DAO = PERSISTANCE.connexion()
             .<BonCarburantDao>map(JdbcBonCarburantDao::new).orElseGet(InMemoryBonCarburantDao::new);
@@ -133,7 +146,7 @@ public final class AppContext {
             MISSION_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
-            new InMemoryPaiementDao(), MISSION_SERVICE, Clock.systemDefaultZone());
+            PAIEMENT_DAO, MISSION_SERVICE, Clock.systemDefaultZone(), UNITE_DE_TRAVAIL);
     // Comptable expenses: driver fuel/toll vouchers. The depenses table exists, so this is in MySQL when available.
     private static final DepenseDao DEPENSE_DAO = PERSISTANCE.connexion()
             .<DepenseDao>map(JdbcDepenseDao::new).orElseGet(InMemoryDepenseDao::new);
@@ -149,6 +162,9 @@ public final class AppContext {
     // Driver space ([O3]): the logged-in account's own missions.
     private static final EspaceChauffeurService ESPACE_CHAUFFEUR_SERVICE = new EspaceChauffeurService(MISSION_SERVICE,
             EMPLOYE_DAO, () -> Session.utilisateur().getId());
+    // Driver incidents and receipts go through the dispatcher's and the accountant's services (same tables).
+    private static final DeclarationsChauffeurService DECLARATIONS_CHAUFFEUR_SERVICE = new DeclarationsChauffeurService(
+            ESPACE_CHAUFFEUR_SERVICE, INCIDENT_SERVICE, DEPENSE_SERVICE, Clock.systemDefaultZone());
     // Gérant dashboard: real figures read from the services above, so it must be built after them.
     private static final DashboardService DASHBOARD_SERVICE = new StatistiquesDashboardService(MISSION_SERVICE,
             VEHICULE_SERVICE, FACTURE_SERVICE, CONFORMITE_SERVICE, EMPLOYE_SERVICE, AUDIT_SERVICE, Clock.systemDefaultZone());
@@ -189,6 +205,10 @@ public final class AppContext {
 
     public static EspaceChauffeurService espaceChauffeurService() {
         return ESPACE_CHAUFFEUR_SERVICE;
+    }
+
+    public static DeclarationsChauffeurService declarationsChauffeurService() {
+        return DECLARATIONS_CHAUFFEUR_SERVICE;
     }
 
     /** How this run stores its data (MySQL, memory, or memory because MySQL was unreachable). */
@@ -333,6 +353,9 @@ public final class AppContext {
      * TRJ-9082 (delivered 15 days ago) is left without an invoice, ready for the demo.
      */
     private static void semerFactures(LocalDate aujourdhui) {
+        if (!FACTURE_SERVICE.lister().isEmpty()) {
+            return;
+        }
         int jourDuMois = aujourdhui.getDayOfMonth();
         LocalDate debutDeMois = aujourdhui.minusDays(Math.min(5, jourDuMois - 1)); // stays in this month
         LocalDate hier = aujourdhui.minusDays(Math.min(1, jourDuMois - 1));
