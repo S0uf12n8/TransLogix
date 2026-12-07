@@ -144,7 +144,7 @@ public final class AppContext {
             MISSION_SERVICE, Clock.systemDefaultZone());
     // Invoices need MissionService: only a delivered mission is invoiced ([C3]).
     private static final FactureService FACTURE_SERVICE = new FactureService(FACTURE_DAO, CLIENT_DAO,
-            PAIEMENT_DAO, MISSION_SERVICE, Clock.systemDefaultZone());
+            PAIEMENT_DAO, MISSION_SERVICE, Clock.systemDefaultZone(), UNITE_DE_TRAVAIL);
     // Comptable expenses: driver fuel/toll vouchers. The depenses table exists, so this is in MySQL when available.
     private static final DepenseDao DEPENSE_DAO = PERSISTANCE.connexion()
             .<DepenseDao>map(JdbcDepenseDao::new).orElseGet(InMemoryDepenseDao::new);

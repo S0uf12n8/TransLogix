@@ -21,6 +21,7 @@ import ma.translogix.dao.ClientDao;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.PaiementDao;
+import ma.translogix.dao.UniteDeTravail;
 import ma.translogix.model.Client;
 import ma.translogix.model.Facture;
 import ma.translogix.model.Mission;
@@ -40,6 +41,8 @@ import ma.translogix.util.ValidationException;
  *   <li>Due date = emission date + payment delay (the client's delay unless another condition is chosen).</li>
  *   <li>"En retard" is computed (unpaid and past due), never stored.</li>
  *   <li>A payment sets PAYEE; a cancelled or already paid invoice cannot be paid.</li>
+ *   <li>Creating an invoice (insert + mission FACTUREE) and recording a payment (insert + invoice PAYEE) each
+ *       run in one {@link UniteDeTravail}: with MySQL, both writes are saved or neither is (#76).</li>
  * </ul>
  */
 public class FactureService {
@@ -141,14 +144,23 @@ public class FactureService {
     private final PaiementDao paiementDao;
     private final MissionService missions;
     private final Clock horloge;
+    private final UniteDeTravail unite;
 
+    /** In memory (tests): units run one at a time under the application-wide lock. */
     public FactureService(FactureDao dao, ClientDao clientDao, PaiementDao paiementDao, MissionService missions,
                           Clock horloge) {
+        this(dao, clientDao, paiementDao, missions, horloge, UniteDeTravail.verrouLocal());
+    }
+
+    /** {@code unite} must be the same kind as the DAOs: {@code JdbcUniteDeTravail} with the JDBC DAOs. */
+    public FactureService(FactureDao dao, ClientDao clientDao, PaiementDao paiementDao, MissionService missions,
+                          Clock horloge, UniteDeTravail unite) {
         this.dao = dao;
         this.clientDao = clientDao;
         this.paiementDao = paiementDao;
         this.missions = missions;
         this.horloge = horloge;
+        this.unite = unite;
     }
 
     /** VAT of an amount excluding tax, at 14 %, rounded HALF_UP to 2 decimals. */
@@ -211,8 +223,13 @@ public class FactureService {
         return creer(missionId, montantHT, delaiJours, aujourdhui());
     }
 
-    /** Same, with an explicit emission date (demo seed data). */
+    /** Same, with an explicit emission date (demo seed data). The invoice and the FACTUREE mark are one unit. */
     public Facture creer(Long missionId, BigDecimal montantHT, Integer delaiJours, LocalDate dateEmission) {
+        return unite.executer(() -> creerDansUnite(missionId, montantHT, delaiJours, dateEmission));
+    }
+
+    private Facture creerDansUnite(Long missionId, BigDecimal montantHT, Integer delaiJours,
+                                   LocalDate dateEmission) {
         if (missionId == null) {
             throw new ValidationException("Choisissez une mission livrée.");
         }
@@ -246,14 +263,19 @@ public class FactureService {
         facture.setDateEmission(dateEmission);
         facture.setDateEcheance(dateEmission.plusDays(delai));
         facture.setStatut(StatutFacture.EN_ATTENTE);
-        // JDBC ([C5]): the insert and the mission update must run in ONE transaction.
+        // Same unit: if marking the mission fails, the invoice insert is rolled back (MySQL).
         Facture enregistree = dao.save(facture);
         missions.marquerFacturee(mission.getId());
         return enregistree;
     }
 
-    /** Records the client's payment; the invoice becomes PAYEE. */
+    /** Records the client's payment; the invoice becomes PAYEE. The payment and the PAYEE mark are one unit. */
     public Paiement enregistrerPaiement(Long factureId, ModePaiement mode, String reference, LocalDate date) {
+        return unite.executer(() -> enregistrerPaiementDansUnite(factureId, mode, reference, date));
+    }
+
+    private Paiement enregistrerPaiementDansUnite(Long factureId, ModePaiement mode, String reference,
+                                                  LocalDate date) {
         Facture facture = trouver(factureId);
         if (facture.getStatut() == StatutFacture.ANNULEE) {
             throw new ValidationException("Une facture annulée ne peut pas être réglée.");
