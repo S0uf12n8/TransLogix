@@ -10,8 +10,10 @@ import ma.translogix.dao.DonneesException;
  * commit or rollback; the connection is always closed. Any SQLException comes out as a French
  * {@link DonneesException} through {@link SqlErreurs}.
  *
- * <p>The operation must use the {@link Connection} passed to it. Calling another DAO that opens its own
- * connection would not be part of the transaction. No SQL is built here.</p>
+ * <p>While the operation runs, the connection is attached to the current thread in {@link ConnexionBase}:
+ * any JDBC DAO called inside (through {@code base.ouvrir()}) uses this same connection, so it is part of the
+ * transaction (#80). A transaction started inside another one joins it: only the outer one commits or rolls
+ * back. No SQL is built here.</p>
  */
 public final class Transactions {
 
@@ -29,9 +31,14 @@ public final class Transactions {
      * A RuntimeException (already translated by a nested DAO, for instance) is rolled back and rethrown as-is.
      */
     public static <T> T dansTransaction(ConnexionBase base, Operation<T> operation) {
+        Connection englobante = base.transactionEnCours();
+        if (englobante != null) {
+            return SqlErreurs.executer(() -> operation.executer(englobante)); // joins the outer transaction
+        }
         return SqlErreurs.executer(() -> {
             try (Connection connexion = base.ouvrir()) {
                 connexion.setAutoCommit(false);
+                base.attacherTransaction(connexion);
                 try {
                     T resultat = operation.executer(connexion);
                     connexion.commit();
@@ -43,6 +50,8 @@ public final class Transactions {
                         erreur.addSuppressed(rollback); // keep the original, user-friendly error first
                     }
                     throw erreur;
+                } finally {
+                    base.detacherTransaction();
                 }
             }
         });

@@ -1,5 +1,7 @@
 package ma.translogix.dao.jdbc;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.Map;
@@ -12,12 +14,18 @@ import java.util.Optional;
  *
  * One connection per DAO operation, closed right after (try-with-resources). Enough for a desktop app
  * with one user at a time; a pool would be a new dependency.
+ *
+ * <p>Inside {@link Transactions#dansTransaction} the transaction's connection is attached to the current
+ * thread: every {@link #ouvrir()} on that thread then returns it (its {@code close()} does nothing), so all
+ * JDBC DAOs called by a service during the transaction take part in it (#80).</p>
  */
 public final class ConnexionBase {
 
     private final String url;
     private final String utilisateur;
     private final String motDePasse;
+    /** The open transaction of each thread, if any (set by {@link Transactions#dansTransaction}). */
+    private final ThreadLocal<Connection> transactionEnCours = new ThreadLocal<>();
 
     public ConnexionBase(String url, String utilisateur, String motDePasse) {
         this.url = url;
@@ -40,11 +48,44 @@ public final class ConnexionBase {
     }
 
     /**
-     * A new connection, to close by the caller.
+     * A connection, to close by the caller: a new one, or the current thread's transaction (closing it then
+     * does nothing; {@link Transactions} closes it at the end of the transaction).
      * @throws ma.translogix.dao.DonneesException of type CONNEXION when MySQL cannot be reached
      */
     public Connection ouvrir() {
+        Connection transaction = transactionEnCours.get();
+        if (transaction != null) {
+            return sansFermeture(transaction);
+        }
         return SqlErreurs.executer(() -> DriverManager.getConnection(url, utilisateur, motDePasse));
+    }
+
+    /** The current thread's transaction connection, or null outside a transaction. */
+    Connection transactionEnCours() {
+        return transactionEnCours.get();
+    }
+
+    void attacherTransaction(Connection connexion) {
+        transactionEnCours.set(connexion);
+    }
+
+    void detacherTransaction() {
+        transactionEnCours.remove();
+    }
+
+    /** The same connection, except that close() is ignored: a DAO's try-with-resources must not end the transaction. */
+    private static Connection sansFermeture(Connection connexion) {
+        return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[] {Connection.class}, (proxy, methode, arguments) -> {
+                    if (methode.getName().equals("close") && methode.getParameterCount() == 0) {
+                        return null;
+                    }
+                    try {
+                        return methode.invoke(connexion, arguments);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
     }
 
     /** The URL without credentials, for logs. */
