@@ -26,6 +26,7 @@
             <Label text="Suivi des factures de transport et des r&#232;glements." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Exporter" onAction="#exporter" styleClass="btn-secondary" minWidth="-Infinity"/>
         <Button fx:id="boutonNouvelle" text="Nouvelle facture" onAction="#nouvelle" styleClass="btn-primary">
             <graphic>
                 <SVGPath content="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" styleClass="btn-icon-white"/>
