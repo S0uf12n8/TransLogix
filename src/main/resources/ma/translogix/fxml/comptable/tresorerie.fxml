@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.chart.BarChart?>
 <?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.NumberAxis?>
@@ -45,7 +46,6 @@
         </columnConstraints>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="0">
-            <Circle radius="45" styleClass="kpi-decor-orange" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Facturé TTC" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -57,7 +57,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="1">
-            <Circle radius="45" styleClass="kpi-decor-green" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Encaissé" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -69,7 +68,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="2">
-            <Circle radius="45" styleClass="kpi-decor-red" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Créances TTC" styleClass="kpi-title"/>
                 <HBox alignment="BASELINE_LEFT" spacing="5">
@@ -81,7 +79,6 @@
         </StackPane>
 
         <StackPane styleClass="kpi-card" GridPane.columnIndex="3">
-            <Circle radius="45" styleClass="kpi-decor-sky" StackPane.alignment="TOP_RIGHT" translateX="40" translateY="-44"/>
             <VBox spacing="12">
                 <Label text="Taux d'encaissement" styleClass="kpi-title"/>
                 <Label fx:id="valeurTaux" text="0 %" styleClass="kpi-value"/>
@@ -91,7 +88,7 @@
     </GridPane>
 
     <!-- Period and filters -->
-    <VBox styleClass="panel" spacing="12">
+    <VBox styleClass="panel">
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
                 <Label text="Période et critères" styleClass="panel-title"/>
@@ -101,24 +98,24 @@
             <Button text="Réinitialiser" onAction="#reinitialiser" styleClass="btn-secondary" minWidth="-Infinity"/>
             <Button text="Actualiser" onAction="#rafraichir" styleClass="btn-secondary" minWidth="-Infinity"/>
         </HBox>
-        <HBox alignment="CENTER_LEFT" spacing="12">
-            <VBox spacing="4">
-                <Label text="ÉMISSION / ENCAISSEMENT DU" styleClass="muted"/>
-                <DatePicker fx:id="dateDu" prefWidth="165" promptText="Date de début"/>
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="&#201;mission / encaissement du" styleClass="filter-label"/>
+                <DatePicker fx:id="dateDu" prefWidth="165" promptText="jj/mm/aaaa"/>
             </VBox>
-            <VBox spacing="4">
-                <Label text="AU" styleClass="muted"/>
-                <DatePicker fx:id="dateAu" prefWidth="165" promptText="Date de fin"/>
+            <VBox styleClass="filter-field">
+                <Label text="au" styleClass="filter-label"/>
+                <DatePicker fx:id="dateAu" prefWidth="165" promptText="jj/mm/aaaa"/>
             </VBox>
-            <VBox spacing="4">
-                <Label text="CLIENT" styleClass="muted"/>
+            <VBox styleClass="filter-field">
+                <Label text="Client" styleClass="filter-label"/>
                 <ComboBox fx:id="filtreClient" prefWidth="210" promptText="Tous les clients"/>
             </VBox>
-            <VBox spacing="4">
-                <Label text="MODE DE RÈGLEMENT" styleClass="muted"/>
+            <VBox styleClass="filter-field">
+                <Label text="Mode de r&#232;glement" styleClass="filter-label"/>
                 <ComboBox fx:id="filtreMode" prefWidth="180" promptText="Tous les modes"/>
             </VBox>
-        </HBox>
+        </FlowPane>
     </VBox>
 
     <!-- Chart + status summary -->

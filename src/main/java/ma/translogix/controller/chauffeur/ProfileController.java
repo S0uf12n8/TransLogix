@@ -36,7 +36,7 @@ public class ProfileController {
             hireDateText.setText(" —");
             contractText.setText(" —");
             depotText.setText(" —");
-            renderDocuments(List.of());
+            renderDocuments(List.of(), ctx.erreur());
             return;
         }
 
@@ -55,20 +55,14 @@ public class ProfileController {
         contractText.setText(" " + contrat);
         depotText.setText(" —"); // Employe n'a pas de dépôt de rattachement
 
-        List<DocumentConformite> documents;
-        try {
-            documents = ma.translogix.AppContext.conformiteService().documentsDe(chauffeur.getId());
-        } catch (RuntimeException e) {
-            documents = List.of();
-        }
-        renderDocuments(documents);
+        renderDocuments(ctx.documents(), ctx.erreurDocuments());
     }
 
-    /** Remplace les quatre lignes statiques par une ligne par document réel (ou une ligne vide). */
-    private void renderDocuments(List<DocumentConformite> documents) {
+    /** Remplace les quatre lignes statiques par une ligne par document réel (ou un message d'erreur). */
+    private void renderDocuments(List<DocumentConformite> documents, String erreur) {
         docsBox.getChildren().clear();
         if (documents == null || documents.isEmpty()) {
-            Label vide = new Label("Aucun document enregistré");
+            Label vide = new Label(erreur == null ? "Aucun document enregistré" : erreur);
             vide.getStyleClass().addAll("fs-12", "c-s500");
             HBox.setHgrow(vide, Priority.ALWAYS);
             docsBox.getChildren().add(new HBox(12, vide, Ui.pill("—", "gray")));

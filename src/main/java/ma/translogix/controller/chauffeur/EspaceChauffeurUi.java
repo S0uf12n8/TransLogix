@@ -39,6 +39,7 @@ import ma.translogix.model.StatutConformite;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.EspaceChauffeurService;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
 
@@ -83,7 +84,7 @@ public final class EspaceChauffeurUi {
     }
 
     private void ensureSynced() {
-        missions();
+        assureCharge();
     }
 
     static {
@@ -106,6 +107,11 @@ public final class EspaceChauffeurUi {
     private final Map<Long, Client> clientsParId = new HashMap<>();
     private final Map<Long, Vehicule> vehiculesParId = new HashMap<>();
     private Long loadedForUserId;
+    private boolean charge;
+    private Employe chauffeur;
+    private List<DocumentConformite> documents = List.of();
+    private String erreur;
+    private String erreurDocuments;
     private int notifSeq = 1000;
 
     // Registered page controllers (the shell loads each page once per visit).
@@ -125,18 +131,41 @@ public final class EspaceChauffeurUi {
         return ma.translogix.AppContext.espaceChauffeurService();
     }
 
-    /** The employee behind the logged-in account. */
+    /** The employee behind the logged-in account, read once per reload. */
     public Employe chauffeur() {
-        return espace().chauffeur();
+        assureCharge();
+        return chauffeur;
+    }
+
+    /** Compliance documents of the logged-in driver, read once per reload. */
+    public List<DocumentConformite> documents() {
+        assureCharge();
+        return documents;
+    }
+
+    /** French message explaining why the driver data could not be loaded, if any. */
+    public String erreur() {
+        assureCharge();
+        return erreur;
+    }
+
+    /** French message explaining why the compliance documents could not be loaded, if any. */
+    public String erreurDocuments() {
+        assureCharge();
+        return erreurDocuments;
     }
 
     /** Missions of the logged-in driver, straight from the main service. */
     public List<Mission> missions() {
+        assureCharge();
+        return List.copyOf(missionsByRef.values());
+    }
+
+    private void assureCharge() {
         Long userId = currentUserId();
-        if (!Objects.equals(userId, loadedForUserId) || missionData.isEmpty()) {
+        if (!charge || !Objects.equals(userId, loadedForUserId)) {
             reload();
         }
-        return List.copyOf(missionsByRef.values());
     }
 
     private static Long currentUserId() {
@@ -148,11 +177,43 @@ public final class EspaceChauffeurUi {
         }
     }
 
+    private void setErreur(Throwable e) {
+        if (erreur == null) {
+            erreur = MessagesErreur.pourUtilisateur(e);
+        }
+    }
+
+    private Employe fetchChauffeur() {
+        try {
+            return espace().chauffeur();
+        } catch (RuntimeException e) {
+            // Unlinked account or database problem: the message is shown in the missions empty state.
+            setErreur(e);
+            return null;
+        }
+    }
+
     private List<Mission> fetchMissions() {
+        if (chauffeur == null) {
+            return List.of();
+        }
         try {
             return espace().mesMissions();
         } catch (RuntimeException e) {
-            // No logged-in account yet (e.g. FXML preview): show an empty driver space instead of crashing.
+            setErreur(e);
+            return List.of();
+        }
+    }
+
+    private List<DocumentConformite> fetchDocuments() {
+        if (chauffeur == null || chauffeur.getId() == null) {
+            return List.of();
+        }
+        try {
+            return List.copyOf(ma.translogix.AppContext.conformiteService().documentsDe(chauffeur.getId()));
+        } catch (RuntimeException e) {
+            // Shown on the profile screen only: missions may still be perfectly readable.
+            erreurDocuments = MessagesErreur.pourUtilisateur(e);
             return List.of();
         }
     }
@@ -178,12 +239,25 @@ public final class EspaceChauffeurUi {
     /** Re-read missions, clients, vehicles and compliance from the main services. */
     public void reload() {
         loadedForUserId = currentUserId();
+        charge = true;
+        erreur = null;
+        erreurDocuments = null;
+        chauffeur = fetchChauffeur();
         List<Mission> missions = fetchMissions();
+        documents = fetchDocuments();
         // Clients and vehicles are read once here, then looked up by id: no query per mission (no N+1).
         clientsParId.clear();
-        ma.translogix.AppContext.clientService().lister().forEach(c -> clientsParId.put(c.getId(), c));
+        try {
+            ma.translogix.AppContext.clientService().lister().forEach(c -> clientsParId.put(c.getId(), c));
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
         vehiculesParId.clear();
-        ma.translogix.AppContext.vehiculeService().lister().forEach(v -> vehiculesParId.put(v.getId(), v));
+        try {
+            ma.translogix.AppContext.vehiculeService().lister().forEach(v -> vehiculesParId.put(v.getId(), v));
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
         Map<String, MissionData> nouveau = new LinkedHashMap<>();
         missionsByRef.clear();
         for (Mission m : missions) {
@@ -225,7 +299,7 @@ public final class EspaceChauffeurUi {
         Mission m = missionsByRef.get(ref);
         if (m != null) {
             espace().demarrer(m.getId());
-            reload();
+            appliquerStatut(ref, StatutMission.EN_COURS);
         }
     }
 
@@ -233,8 +307,26 @@ public final class EspaceChauffeurUi {
         Mission m = missionsByRef.get(ref);
         if (m != null) {
             espace().livrer(m.getId());
-            reload();
+            appliquerStatut(ref, StatutMission.LIVREE);
         }
+    }
+
+    /** Mirrors a status change locally: no second pass over clients, vehicles and documents. */
+    private void appliquerStatut(String ref, StatutMission statut) {
+        Mission m = missionsByRef.get(ref);
+        if (m == null) {
+            return;
+        }
+        m.setStatut(statut);
+        MissionData d = missionData.get(ref);
+        if (d != null) {
+            d.status = libelleStatut(statut);
+            d.statusCls = classeStatut(statut);
+            int[] p = progression.computeIfAbsent(ref, k -> new int[]{progressionInitial(statut)});
+            p[0] = progressionInitial(statut);
+            d.done = p[0];
+        }
+        rebuildNotifications(List.copyOf(missionsByRef.values()));
     }
 
     /** Step progress is a view concern; the real status lives in MissionService. */
@@ -242,7 +334,10 @@ public final class EspaceChauffeurUi {
         int[] p = progression.get(ref);
         if (p != null && p[0] < STEP_LABELS.length) {
             p[0]++;
-            reload();
+            MissionData d = missionData.get(ref);
+            if (d != null) {
+                d.done = p[0];
+            }
         }
     }
 
@@ -328,8 +423,9 @@ public final class EspaceChauffeurUi {
             modalStage.setScene(scene);
             modalStage.setResizable(false);
             modalStage.show();
-        } catch (IOException e) {
-            Dialogues.erreur("Impossible d'ouvrir " + ressource + "\n" + e.getMessage());
+        } catch (IOException | RuntimeException e) {
+            closeModal();
+            Dialogues.erreur("Impossible d'ouvrir " + ressource + "\n" + MessagesErreur.pourUtilisateur(e));
         }
     }
 
@@ -389,20 +485,19 @@ public final class EspaceChauffeurUi {
                         "Voir la mission", ref, null));
             }
         }
-        try {
-            Employe driver = chauffeur();
-            for (DocumentConformite d : ma.translogix.AppContext.conformiteService().documentsDe(driver.getId())) {
+        for (DocumentConformite d : documents) {
+            try {
                 StatutConformite statut = ma.translogix.AppContext.conformiteService().statut(d);
                 if (statut == StatutConformite.VALIDE) {
                     continue;
                 }
                 serviceNotifs.add(new Notification(serviceSeq++, "alert", "Document à renouveler",
-                        d.getType().getLibelle() + " · " + statut
+                        (d.getType() == null ? "Document" : d.getType().getLibelle()) + " · " + statut
                                 + (d.getDateExpiration() == null ? "" : " · échéance " + DATE.format(d.getDateExpiration())),
                         "Conformité", false, "Voir mes documents", null, "driver-profile"));
+            } catch (RuntimeException ignored) {
+                // Document without a usable expiry date: skip only this notification.
             }
-        } catch (RuntimeException ignored) {
-            // No employee linked to this account: the missions list already explains it.
         }
         List<Notification> session = notifications.stream().filter(n -> n.id > 1000).toList();
         notifications.setAll(serviceNotifs);

@@ -1,38 +1,37 @@
 package ma.translogix.controller.rh;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.Imprimable;
+import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.model.DocumentConformite;
 import ma.translogix.model.Employe;
+import ma.translogix.model.Poste;
 import ma.translogix.model.StatutConformite;
 import ma.translogix.model.TypeDocument;
 import ma.translogix.service.ConformiteService;
@@ -80,13 +79,14 @@ public class DashboardController implements Imprimable {
     private final EmployeService employes = AppContext.employeService();
     private final ConformiteService conformite = AppContext.conformiteService();
     private final CongeService conges = AppContext.congeService();
+    private final ObservableList<Employe> chauffeurs = FXCollections.observableArrayList();
+    private final FilteredList<Employe> chauffeursFiltres = new FilteredList<>(chauffeurs);
+    /** Status chosen on the documents chart: the drivers table shows the drivers whose overall status it is. */
+    private final SelectionGraphique<String> selectionConformite = new SelectionGraphique<>();
 
     @FXML
     private void initialize() {
         salutation.setText(Session.estConnecte() ? "Bienvenue, " + Session.utilisateur().getNomComplet() : "Bienvenue");
-        for (Region carte : List.of(kpiEffectif, kpiChauffeurs, kpiAlertes, kpiConges)) {
-            RhUi.arrondir(carte);
-        }
 
         colEmploye.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colEmploye.setCellFactory(col -> RhUi.doubleLigne(Employe::getNomComplet, Employe::getMatricule));
@@ -97,9 +97,11 @@ public class DashboardController implements Imprimable {
         colVisite.setCellValueFactory(c -> new SimpleStringProperty(visite(c.getValue())));
         colVisite.setCellFactory(col -> RhUi.texteColore(e -> document(e, TypeDocument.VISITE_MEDICALE)
                 .map(d -> RhUi.classeTexte(conformite.statut(d))).orElse("cell-normal")));
-        colStatut.setCellValueFactory(c -> new SimpleStringProperty(conformite.statutGlobal(c.getValue().getId())
-                .map(StatutConformite::getLibelle).orElse("Non renseigné")));
+        colStatut.setCellValueFactory(c -> new SimpleStringProperty(statutGlobal(c.getValue())));
         colStatut.setCellFactory(col -> RhUi.badge(RhUi::classeBadge));
+        tableChauffeurs.setItems(chauffeursFiltres);
+        selectionConformite.valeurProperty().addListener((obs, avant, statut) ->
+                chauffeursFiltres.setPredicate(e -> statut == null || statut.equals(statutGlobal(e))));
 
         if (RhUi.lectureSeule()) {
             RhUi.masquer(actionRenouveler);
@@ -175,9 +177,14 @@ public class DashboardController implements Imprimable {
                 : demandesAttente + (demandesAttente > 1 ? " demandes à traiter" : " demande à traiter"));
         piedConges.getStyleClass().setAll("label", demandesAttente == 0 ? "foot-green" : "foot-amber");
 
-        tableChauffeurs.setItems(FXCollections.observableArrayList(employes.listerChauffeurs()));
+        chauffeurs.setAll(employes.listerChauffeurs());
         tableChauffeurs.refresh();
         remplirGraphiques();
+    }
+
+    /** The "Statut" badge of a driver: the worst status among their documents. */
+    private String statutGlobal(Employe e) {
+        return conformite.statutGlobal(e.getId()).map(StatutConformite::getLibelle).orElse("Non renseigné");
     }
 
     /** Pie and bar charts fed only by the two services; no figure is written in the FXML or here. */
@@ -192,7 +199,10 @@ public class DashboardController implements Imprimable {
             long pourcent = totalSalaries == 0 ? 0 : Math.round(part.nombre() * 100.0 / totalSalaries);
             String detail = part.libelle() + " : " + part.nombre()
                     + (part.nombre() > 1 ? " salariés" : " salarié") + ", " + pourcent + " %";
-            quandAffiche(tranche.nodeProperty(), noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            Poste poste = Arrays.stream(Poste.values()).filter(p -> p.getLibelle().equals(part.libelle()))
+                    .findFirst().orElse(null);
+            GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail, "Clic : voir ces salariés",
+                    () -> Navigator.ouvrir("rh/employes.fxml", poste));
         }
         totalPostes.setText("Total : " + totalSalaries);
 
@@ -216,26 +226,9 @@ public class DashboardController implements Imprimable {
             serie.getData().add(barre);
             String detail = part.libelle() + " : " + part.nombre()
                     + (part.nombre() > 1 ? " documents" : " document");
-            quandAffiche(barre.nodeProperty(), noeud -> Tooltip.install(noeud, new Tooltip(detail)));
+            GraphiqueInteractif.selectionnable(barre.nodeProperty(), detail, part.libelle(), selectionConformite);
         }
         totalConformite.setText("Total : " + totalDocuments);
-    }
-
-    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
-            }
-        });
     }
 
     /** "2 Permis + 1 Visite médicale", in the TypeDocument order. */

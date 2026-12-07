@@ -7,16 +7,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
@@ -27,7 +22,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -37,6 +31,7 @@ import javafx.scene.shape.FillRule;
 import javafx.scene.shape.SVGPath;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.model.Facture;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
@@ -53,6 +48,8 @@ public class DashboardController {
 
     private static final int NB_DERNIERES = 5;
 
+    /** The charts open the invoices page filtered on the clicked status or month. */
+    private static final String FACTURES = "comptable/factures.fxml";
     private static final String PERIODE_6 = "6 derniers mois";
     private static final String PERIODE_12 = "12 derniers mois";
     private static final DateTimeFormatter MOIS = DateTimeFormatter.ofPattern("MMM yy", Locale.FRENCH);
@@ -93,9 +90,6 @@ public class DashboardController {
     @FXML
     private void initialize() {
         salutation.setText(Session.estConnecte() ? "Bonjour, " + Session.utilisateur().getNomComplet() : "Bonjour");
-        for (Region carte : List.of(kpiChiffre, kpiEncaissements, kpiCreances, kpiRecus)) {
-            ComptableUi.arrondir(carte);
-        }
 
         colNumero.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNumero()));
         colNumero.setCellFactory(col -> ComptableUi.texte("cell-strong"));
@@ -211,8 +205,9 @@ public class DashboardController {
                     part.nombre());
             graphiqueStatuts.getData().add(tranche);
             long pourcent = Math.round(part.nombre() * 100.0 / total);
-            quandAffiche(tranche.nodeProperty(), noeud -> Tooltip.install(noeud,
-                    new Tooltip(part.libelle() + " : " + part.nombre() + " facture(s), " + pourcent + " %")));
+            GraphiqueInteractif.cliquable(tranche.nodeProperty(),
+                    part.libelle() + " : " + part.nombre() + " facture(s), " + pourcent + " %",
+                    "Clic : voir ces factures", () -> Navigator.ouvrir(FACTURES, part.libelle()));
         }
         sousTitreStatuts.setText(total + (total > 1 ? " factures" : " facture") + " · répartition");
     }
@@ -231,14 +226,13 @@ public class DashboardController {
             XYChart.Data<String, Number> point =
                     new XYChart.Data<>(m.mois().format(MOIS), m.montantHt());
             serie.getData().add(point);
-            boolean courant = i == mois.size() - 1;
-            quandAffiche(point.nodeProperty(), noeud -> {
-                Tooltip.install(noeud, new Tooltip(m.mois().format(MOIS_LONG) + " : "
-                        + Formats.mad(m.montantHt())));
-                if (courant) {
-                    noeud.getStyleClass().add("barre-courante"); // same navy as the Gérant's dashboard
-                }
-            });
+            if (i == mois.size() - 1) {
+                GraphiqueInteractif.quandAffiche(point.nodeProperty(), // same navy as the Gérant's dashboard
+                        noeud -> noeud.getStyleClass().add("barre-courante"));
+            }
+            GraphiqueInteractif.cliquable(point.nodeProperty(),
+                    m.mois().format(MOIS_LONG) + " : " + Formats.mad(m.montantHt()),
+                    "Clic : voir les factures de ce mois", () -> Navigator.ouvrir(FACTURES, m.mois()));
         }
         axeCa.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeCa) {
             @Override
@@ -248,23 +242,6 @@ public class DashboardController {
         });
         totalCa.setText("Total : " + Formats.mad(total));
         sousTitreCa.setText(nbMois + " derniers mois, en MAD HT");
-    }
-
-    /** Chart nodes are created lazily by JavaFX: run the action as soon as the node exists. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
-            }
-        });
     }
 
     private void remplirActions(FactureService.Synthese s) {

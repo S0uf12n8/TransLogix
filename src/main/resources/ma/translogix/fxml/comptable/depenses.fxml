@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
@@ -69,21 +70,33 @@
                        styleClass="search-field"/>
         </HBox>
 
-        <HBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 0 0 12 0;">
-            <Label text="Statut" styleClass="muted"/>
-            <ComboBox fx:id="filtreStatut" prefWidth="140"/>
-            <Label text="Type" styleClass="muted"/>
-            <ComboBox fx:id="filtreType" prefWidth="140"/>
-            <Label text="Chauffeur" styleClass="muted"/>
-            <ComboBox fx:id="filtreChauffeur" prefWidth="170"/>
-            <Label text="Du" styleClass="muted"/>
-            <DatePicker fx:id="filtreDu" prefWidth="130" promptText="Date début"/>
-            <Label text="Au" styleClass="muted"/>
-            <DatePicker fx:id="filtreAu" prefWidth="130" promptText="Date fin"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="boutonReset" text="Réinitialiser les filtres" onAction="#reinitialiser"
-                    styleClass="btn-secondary" minWidth="-Infinity"/>
-        </HBox>
+        <FlowPane styleClass="filter-bar" hgap="12" vgap="12" rowValignment="BOTTOM">
+            <VBox styleClass="filter-field">
+                <Label text="Statut" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreStatut" prefWidth="140"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="Type" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreType" prefWidth="140"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="Chauffeur" styleClass="filter-label"/>
+                <ComboBox fx:id="filtreChauffeur" prefWidth="170"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="Du" styleClass="filter-label"/>
+                <DatePicker fx:id="filtreDu" prefWidth="130" promptText="jj/mm/aaaa"/>
+            </VBox>
+            <VBox styleClass="filter-field">
+                <Label text="au" styleClass="filter-label"/>
+                <DatePicker fx:id="filtreAu" prefWidth="130" promptText="jj/mm/aaaa"/>
+            </VBox>
+            <Button fx:id="boutonReset" text="R&#233;initialiser" onAction="#reinitialiser" styleClass="btn-ghost" minWidth="-Infinity">
+                <graphic>
+                    <SVGPath content="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5" styleClass="btn-icon-outline"/>
+                </graphic>
+            </Button>
+        </FlowPane>
 
         <TableView fx:id="table" fixedCellSize="52" prefHeight="420" styleClass="flat-table">
             <columnResizePolicy>

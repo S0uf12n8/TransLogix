@@ -2,6 +2,7 @@ package ma.translogix.controller.comptable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -37,12 +38,14 @@ import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.FactureService;
 import ma.translogix.util.Formats;
+import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
 /** "Facturation clients": searchable invoice register; new invoice and payment in dialogs. No rules here. */
 public class FacturesController {
 
     /** First option of the status filter: no restriction. */
+    private static final String PAGE = "comptable/factures.fxml";
     private static final String TOUS_LES_STATUTS = "Tous les statuts";
     private static final String TOUS_LES_CLIENTS = "Tous les clients";
 
@@ -143,6 +146,13 @@ public class FacturesController {
                     .findFirst()
                     .orElse(null));
         }
+        // A dashboard chart opens this page on the status or the month of issue that was clicked.
+        Navigator.filtre(PAGE, String.class).filter(filtreStatut.getItems()::contains)
+                .ifPresent(filtreStatut::setValue);
+        Navigator.filtre(PAGE, YearMonth.class).ifPresent(mois -> {
+            filtreDu.setValue(mois.atDay(1));
+            filtreAu.setValue(mois.atEndOfMonth());
+        });
         if (ComptableUi.lectureSeule()) {
             ComptableUi.masquer(boutonNouvelle);
         }

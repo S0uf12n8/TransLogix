@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,6 +36,11 @@ public class MissionService {
     /** One slice of a dispatcher chart: a label and its count, as in the other dashboards. */
     public record Part(String libelle, long nombre) {
     }
+
+    /** Slices of the truck availability pie chart (disponibiliteCamions()). */
+    public static final String DISPONIBLES = "Disponibles";
+    public static final String EN_MISSION = "En mission";
+    public static final String INDISPONIBLES = "Indisponibles";
 
     /** First reference of a new database: TRJ-9081, as in dispatcher.html. */
     static final int PREMIER_NUMERO = 9081;
@@ -113,26 +119,30 @@ public class MissionService {
     }
 
     /**
-     * Slices for the truck availability pie chart. An EN_SERVICE vehicle is "En mission" when the DAO
-     * finds an in-progress mission for it, otherwise it is "Disponibles"; maintenance and out-of-service
-     * vehicles are "Indisponibles".
+     * Slices for the truck availability pie chart, in this order: Disponibles, En mission, Indisponibles
+     * (see disponibilite(…)). The DAO tells which vehicles have an in-progress mission.
      */
     public List<Part> disponibiliteCamions() {
         Set<Long> occupes = dao.findVehiculesEnMission();
-        long disponibles = 0;
-        long enMission = 0;
-        long indisponibles = 0;
-        for (Vehicule vehicule : vehicules.findAll()) {
-            if (vehicule.getStatut() != StatutVehicule.EN_SERVICE) {
-                indisponibles++;
-            } else if (occupes.contains(vehicule.getId())) {
-                enMission++;
-            } else {
-                disponibles++;
-            }
+        Map<String, Long> comptes = new LinkedHashMap<>();
+        for (String tranche : List.of(DISPONIBLES, EN_MISSION, INDISPONIBLES)) {
+            comptes.put(tranche, 0L);
         }
-        return List.of(new Part("Disponibles", disponibles), new Part("En mission", enMission),
-                new Part("Indisponibles", indisponibles));
+        for (Vehicule vehicule : vehicules.findAll()) {
+            comptes.merge(disponibilite(vehicule.getStatut(), occupes.contains(vehicule.getId())), 1L, Long::sum);
+        }
+        return comptes.entrySet().stream().map(e -> new Part(e.getKey(), e.getValue())).toList();
+    }
+
+    /**
+     * The slice of disponibiliteCamions() a truck falls in; the fleet table filters with it, so a click on a
+     * slice lists exactly the trucks it counts. A vehicle not EN_SERVICE is "Indisponibles" even on a mission.
+     */
+    public static String disponibilite(StatutVehicule statut, boolean enMission) {
+        if (statut != StatutVehicule.EN_SERVICE) {
+            return INDISPONIBLES;
+        }
+        return enMission ? EN_MISSION : DISPONIBLES;
     }
 
     /** The driver's mission in progress, otherwise his next planned one (the planning page). */

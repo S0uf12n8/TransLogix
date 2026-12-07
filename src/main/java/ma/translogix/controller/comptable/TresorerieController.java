@@ -5,16 +5,11 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
@@ -28,10 +23,11 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.GraphiqueInteractif;
+import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.model.Client;
 import ma.translogix.model.ModePaiement;
 import ma.translogix.service.TresorerieService;
@@ -86,6 +82,8 @@ public class TresorerieController {
 
     private final TresorerieService service = AppContext.tresorerieService();
     private final ObservableList<Encaissement> donnees = FXCollections.observableArrayList();
+    /** Month chosen on the chart: the history table shows only its payments (the KPIs keep the period). */
+    private final SelectionGraphique<YearMonth> selectionMois = new SelectionGraphique<>();
     private FilteredList<Encaissement> filtres;
 
     @FXML
@@ -138,16 +136,20 @@ public class TresorerieController {
         dateAu.valueProperty().addListener((obs, ancien, valeur) -> rafraichir());
         filtreClient.valueProperty().addListener((obs, ancien, valeur) -> rafraichir());
         filtreMode.valueProperty().addListener((obs, ancien, valeur) -> rafraichir());
+        selectionMois.valeurProperty().addListener((obs, avant, mois) -> appliquerRecherche());
     }
 
-    /** Free-text search only narrows the history table; the KPIs keep the selected period/client/mode. */
+    /** Free-text search and the month clicked on the chart only narrow the history table, not the KPIs. */
     private void appliquerRecherche() {
-        filtres.setPredicate(e -> Recherche.correspond(recherche.getText(), e.numeroFacture(), e.client(),
+        YearMonth mois = selectionMois.getValeur();
+        filtres.setPredicate(e -> (mois == null || e.date() != null && YearMonth.from(e.date()).equals(mois))
+                && Recherche.correspond(recherche.getText(), e.numeroFacture(), e.client(),
                 e.reference(), e.mode() == null ? null : e.mode().getLibelle()));
     }
 
     @FXML
     private void reinitialiser() {
+        selectionMois.effacer();
         LocalDate aujourdHui = LocalDate.now();
         dateDu.setValue(YearMonth.from(aujourdHui).atDay(1));
         dateAu.setValue(aujourdHui);
@@ -220,6 +222,9 @@ public class TresorerieController {
 
     private void remplirGraphique(Tresorerie resultat) {
         graphiqueTresorerie.getData().clear();
+        if (resultat.mois().stream().noneMatch(m -> m.mois().equals(selectionMois.getValeur()))) {
+            selectionMois.effacer(); // the chosen month left the period
+        }
         XYChart.Series<String, Number> facturees = new XYChart.Series<>();
         facturees.setName("Facturé TTC");
         XYChart.Series<String, Number> encaissees = new XYChart.Series<>();
@@ -231,39 +236,16 @@ public class TresorerieController {
             XYChart.Data<String, Number> pointCaisse = new XYChart.Data<>(libelle, mois.encaisse());
             facturees.getData().add(pointFacture);
             encaissees.getData().add(pointCaisse);
-            quandAffiche(pointFacture.nodeProperty(), noeud -> {
-                noeud.getStyleClass().add("comptable-tresorerie-facture");
-                Tooltip.install(noeud, new Tooltip("Facturé TTC " + mois.mois() + " : "
-                        + Formats.mad(mois.factureTtc())));
-            });
-            quandAffiche(pointCaisse.nodeProperty(), noeud -> {
-                noeud.getStyleClass().add("comptable-tresorerie-encaisse");
-                Tooltip.install(noeud, new Tooltip("Encaissé " + mois.mois() + " : "
-                        + Formats.mad(mois.encaisse())));
-            });
+            GraphiqueInteractif.selectionnable(pointFacture.nodeProperty(),
+                    "Facturé TTC " + mois.mois() + " : " + Formats.mad(mois.factureTtc()), mois.mois(), selectionMois);
+            GraphiqueInteractif.selectionnable(pointCaisse.nodeProperty(),
+                    "Encaissé " + mois.mois() + " : " + Formats.mad(mois.encaisse()), mois.mois(), selectionMois);
         }
         graphiqueTresorerie.getData().addAll(facturees, encaissees);
         axeMontants.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeMontants) {
             @Override
             public String toString(Number valeur) {
                 return valeur.longValue() / 1000 + " k";
-            }
-        });
-    }
-
-    /** Chart nodes are created lazily: apply the styling as soon as JavaFX creates them. */
-    private static void quandAffiche(ReadOnlyObjectProperty<Node> propriete, Consumer<Node> action) {
-        if (propriete.get() != null) {
-            action.accept(propriete.get());
-            return;
-        }
-        propriete.addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Node> obs, Node ancien, Node noeud) {
-                if (noeud != null) {
-                    propriete.removeListener(this);
-                    action.accept(noeud);
-                }
             }
         });
     }

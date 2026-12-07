@@ -12,6 +12,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import ma.translogix.controller.common.Dialogues;
+import ma.translogix.util.MessagesErreur;
 
 /** Section 6 : Notifications (liste filtrable, marquage lu / non lu). */
 public class NotificationsController {
@@ -53,7 +55,10 @@ public class NotificationsController {
                     c.setData(n, i == shown, this::openNotification);
                     c.setMenu(menuNotification(n));
                     notifList.getChildren().add(node);
-                } catch (IOException e) { throw new IllegalStateException(e); }
+                } catch (IOException e) {
+                    Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+                    return;
+                }
             }
         }
         long unread = ctx.notifications.stream().filter(n -> !n.read).count();
