@@ -72,6 +72,7 @@ import ma.translogix.service.TresorerieService;
 import ma.translogix.service.MissionService;
 import ma.translogix.service.DashboardService;
 import ma.translogix.service.EmployeService;
+import ma.translogix.service.DeclarationsChauffeurService;
 import ma.translogix.service.EspaceChauffeurService;
 import ma.translogix.service.RapportService;
 import ma.translogix.service.StatistiquesDashboardService;
@@ -160,6 +161,9 @@ public final class AppContext {
     // Driver space ([O3]): the logged-in account's own missions.
     private static final EspaceChauffeurService ESPACE_CHAUFFEUR_SERVICE = new EspaceChauffeurService(MISSION_SERVICE,
             EMPLOYE_DAO, () -> Session.utilisateur().getId());
+    // Driver incidents and receipts go through the dispatcher's and the accountant's services (same tables).
+    private static final DeclarationsChauffeurService DECLARATIONS_CHAUFFEUR_SERVICE = new DeclarationsChauffeurService(
+            ESPACE_CHAUFFEUR_SERVICE, INCIDENT_SERVICE, DEPENSE_SERVICE, Clock.systemDefaultZone());
     // Gérant dashboard: real figures read from the services above, so it must be built after them.
     private static final DashboardService DASHBOARD_SERVICE = new StatistiquesDashboardService(MISSION_SERVICE,
             VEHICULE_SERVICE, FACTURE_SERVICE, CONFORMITE_SERVICE, EMPLOYE_SERVICE, AUDIT_SERVICE, Clock.systemDefaultZone());
@@ -200,6 +204,10 @@ public final class AppContext {
 
     public static EspaceChauffeurService espaceChauffeurService() {
         return ESPACE_CHAUFFEUR_SERVICE;
+    }
+
+    public static DeclarationsChauffeurService declarationsChauffeurService() {
+        return DECLARATIONS_CHAUFFEUR_SERVICE;
     }
 
     /** How this run stores its data (MySQL, memory, or memory because MySQL was unreachable). */
