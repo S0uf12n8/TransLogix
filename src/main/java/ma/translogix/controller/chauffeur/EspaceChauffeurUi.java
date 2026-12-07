@@ -2,6 +2,7 @@ package ma.translogix.controller.chauffeur;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,13 +33,24 @@ import ma.translogix.controller.chauffeur.Rows.ExpenseRow;
 import ma.translogix.controller.chauffeur.Rows.IncidentRow;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.model.Client;
+import ma.translogix.model.Depense;
 import ma.translogix.model.DocumentConformite;
 import ma.translogix.model.Employe;
+import ma.translogix.model.GraviteIncident;
+import ma.translogix.model.Incident;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutConformite;
+import ma.translogix.model.StatutDepense;
+import ma.translogix.model.StatutIncident;
 import ma.translogix.model.StatutMission;
+import ma.translogix.model.TypeDepense;
+import ma.translogix.model.TypeIncident;
 import ma.translogix.model.Vehicule;
+import ma.translogix.service.DeclarationsChauffeurService;
+import ma.translogix.service.DeclarationsChauffeurService.SyntheseRecus;
+import ma.translogix.service.DepenseService;
 import ma.translogix.service.EspaceChauffeurService;
+import ma.translogix.util.Formats;
 import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
@@ -117,6 +129,8 @@ public final class EspaceChauffeurUi {
     // Registered page controllers (the shell loads each page once per visit).
     private ExpensesController expenses;
     private IncidentsController incidents;
+    /** KPI row of the receipts page, computed with the receipts read by the last chargerDeclarations(). */
+    private SyntheseRecus syntheseRecus = SyntheseRecus.VIDE;
     private MissionDetailController missionDetail;
     private ChatController chat;
     private Stage modalStage;
@@ -129,6 +143,10 @@ public final class EspaceChauffeurUi {
 
     private static EspaceChauffeurService espace() {
         return ma.translogix.AppContext.espaceChauffeurService();
+    }
+
+    private static DeclarationsChauffeurService declarations() {
+        return ma.translogix.AppContext.declarationsChauffeurService();
     }
 
     /** The employee behind the logged-in account, read once per reload. */
@@ -293,6 +311,7 @@ public final class EspaceChauffeurUi {
             selectedMissionRef = missionData.keySet().stream().findFirst().orElse(null);
         }
         rebuildNotifications(missions);
+        chargerDeclarations();
     }
 
     public void demarrer(String ref) {
@@ -351,24 +370,84 @@ public final class EspaceChauffeurUi {
     public ExpensesController expenses() { return expenses; }
     public IncidentsController incidents() { return incidents; }
 
-    /** Session-local receipt, visible even if the receipts page has not been opened yet. */
-    public void addReceipt(String tripRef, String type, String station, String amount) {
-        expenseRows.add(0, new ExpenseRow("REC-" + System.currentTimeMillis(), Ui.firstToken(tripRef), type,
-                station, amount + " MAD", "En attente", "amber"));
+    // ------------------------------------------------------------------ incidents and receipts (saved)
+
+    /** Planned or running missions of this driver, for the incident form. */
+    public List<Mission> missionsPourIncident() {
+        return declarations().missionsPourIncident();
     }
 
-    public void addIncident(String tripRef, String type, String severity, String location, String attachmentName) {
-        String cls = switch (severity) {
-            case "Faible" -> "green";
-            case "Moyenne" -> "blue";
-            case "Élevée" -> "amber";
-            case "Critique" -> "red";
-            default -> "gray";
+    /** Started missions of this driver, for the receipt form. */
+    public List<Mission> missionsPourRecu() {
+        return declarations().missionsPourRecu();
+    }
+
+    /** Saves the incident through IncidentService (the dispatcher sees it at once), then re-reads the list. */
+    public Incident signalerIncident(Long missionId, TypeIncident type, GraviteIncident gravite, String description,
+                                     String localisation) {
+        Incident incident = declarations().signalerIncident(missionId, type, gravite, description, localisation);
+        chargerDeclarations();
+        addNotification("alert", "Signalement transmis", incident.getReference() + " · " + type.getLibelle()
+                + " · gravité " + gravite.getLibelle() + ". Le dispatching le voit dans ses incidents.", null, null, null);
+        return incident;
+    }
+
+    /** Saves the receipt through DepenseService (the accountant validates it), then re-reads the list. */
+    public Depense soumettreRecu(Long missionId, TypeDepense type, String station, BigDecimal montant,
+                                 BigDecimal litres) {
+        Depense depense = declarations().soumettreRecu(missionId, type, station, montant, litres);
+        chargerDeclarations();
+        return depense;
+    }
+
+    public SyntheseRecus syntheseRecus() {
+        return syntheseRecus;
+    }
+
+    /** The driver's incidents and receipts as the dispatcher and the accountant see them (statuses included). */
+    private void chargerDeclarations() {
+        if (chauffeur == null) {
+            syntheseRecus = SyntheseRecus.VIDE;
+            incidentRows.clear();
+            expenseRows.clear();
+            return;
+        }
+        try {
+            incidentRows.setAll(declarations().mesIncidents().stream().map(this::ligneIncident).toList());
+            List<Depense> recus = declarations().mesRecus();
+            syntheseRecus = declarations().synthese(recus); // before setAll: the receipts page refreshes on change
+            expenseRows.setAll(recus.stream().map(this::ligneRecu).toList());
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
+    }
+
+    private IncidentRow ligneIncident(Incident i) {
+        String gravite = switch (i.getGravite()) {
+            case FAIBLE -> "green";
+            case MOYENNE -> "amber";
+            case URGENTE -> "red";
         };
-        incidentRows.add(0, new IncidentRow("INC-" + System.currentTimeMillis(), Ui.firstToken(tripRef), type,
-                severity, cls, location, attachmentName == null ? "—" : attachmentName, "Transmis"));
-        addNotification("alert", "Signalement transmis",
-                type + " · gravité " + severity + ". Le Dispatching est notifié.", null, null, null);
+        return new IncidentRow(i.getReference(), referenceMission(i.getMissionId()), i.getType().getLibelle(),
+                i.getGravite().getLibelle(), gravite, i.getLocalisation(), i.getDescription(),
+                i.getStatut().getLibelle(), i.getStatut() == StatutIncident.RESOLU ? "green" : "amber");
+    }
+
+    private ExpenseRow ligneRecu(Depense d) {
+        String classe = switch (d.getStatut()) {
+            case EN_ATTENTE -> "amber";
+            case VALIDEE -> "green";
+            case REFUSEE -> "red";
+        };
+        String statut = DepenseService.libelleStatut(d.getStatut())
+                + (d.getStatut() == StatutDepense.REFUSEE && d.getMotifRefus() != null ? " : " + d.getMotifRefus() : "");
+        return new ExpenseRow("N° " + d.getId(), referenceMission(d.getMissionId()), d.getType().getLibelle(),
+                d.getStation(), Formats.mad(d.getMontant()), statut, classe);
+    }
+
+    private String referenceMission(Long missionId) {
+        return missionsByRef.values().stream().filter(m -> m.getId().equals(missionId))
+                .map(Mission::getReference).findFirst().orElse("—");
     }
 
     public void navigate(String tabId) {

@@ -30,10 +30,11 @@ public final class Rows {
     }
 
     public static class IncidentRow {
-        public final String ref, mission, type, severity, severityCls, location, attachment, status;
-        public IncidentRow(String ref, String mission, String type, String severity, String severityCls, String location, String attachment, String status) {
+        public final String ref, mission, type, severity, severityCls, location, details, status, statusCls;
+        public IncidentRow(String ref, String mission, String type, String severity, String severityCls, String location,
+                           String details, String status, String statusCls) {
             this.ref = ref; this.mission = mission; this.type = type; this.severity = severity; this.severityCls = severityCls;
-            this.location = location; this.attachment = attachment; this.status = status;
+            this.location = location; this.details = details; this.status = status; this.statusCls = statusCls;
         }
     }
 

@@ -29,7 +29,7 @@
          <children>
             <VBox spacing="6.0">
                <children>
-                  <Label styleClass="field-label" text="Mission en cours" />
+                  <Label styleClass="field-label" text="Mission planifiée ou en cours" />
                   <ComboBox fx:id="tripRef" maxWidth="Infinity" styleClass="search" />
                </children>
             </VBox>
@@ -57,17 +57,6 @@
                   <TextArea fx:id="details" prefRowCount="3" promptText="Expliquez la situation et l’estimation du retard..." styleClass="search" wrapText="true" />
                </children>
             </VBox>
-            <VBox spacing="6.0">
-               <children>
-                  <Label styleClass="field-label" text="Pièce jointe (photo, document — optionnel)" />
-                  <HBox fx:id="attachBox" maxWidth="Infinity" styleClass="search, file-input">
-                     <children>
-                        <Button fx:id="attachBtn" focusTraversable="false" mnemonicParsing="false" styleClass="file-input-btn" text="Choisir un fichier" />
-                        <Label fx:id="attachName" styleClass="file-input-name" text="Aucun fichier choisi" />
-                     </children>
-                  </HBox>
-               </children>
-            </VBox>
          </children>
       </VBox>
       <HBox alignment="CENTER_RIGHT" spacing="8.0">
@@ -79,7 +68,7 @@
             <Button mnemonicParsing="false" onAction="#submit" styleClass="btn-primary" text="Transmettre" />
          </children>
       </HBox>
-      <Label styleClass="modal-note" text="Enregistré pour cette session uniquement : les frais et incidents n'ont pas encore de service côté serveur." />
+      <Label styleClass="modal-note" text="Le signalement est enregistré et apparaît aussitôt dans les incidents du dispatching." wrapText="true" />
    </children>
    <padding>
       <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
