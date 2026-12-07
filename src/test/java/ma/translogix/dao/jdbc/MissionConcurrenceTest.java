@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
- * [H6] Two dispatchers at the same second. The overlap check and the insert must be one locked transaction,
- * otherwise both threads see a free truck and double-book it. Real MySQL only (DB_URL): the in-memory DAOs
+ * [H6] Two dispatchers at the same second. The overlap check and the insert must be one locked transaction
+ * (JdbcUniteDeTravail, #80), otherwise both threads see a free truck and double-book it. Real MySQL only (DB_URL): the in-memory DAOs
  * cannot show this race.
  */
 @EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
@@ -48,7 +48,7 @@ class MissionConcurrenceTest {
         CongeService conges = new CongeService(new InMemoryCongeDao(), employes, Clock.systemDefaultZone());
         MissionService service = new MissionService(missions, new JdbcVehiculeDao(base), employes,
                 new ClientService(new JdbcClientDao(base), new JdbcFactureDao(base)), conges,
-                Clock.systemDefaultZone());
+                Clock.systemDefaultZone(), new JdbcUniteDeTravail(base));
 
         ExecutorService executeur = Executors.newFixedThreadPool(2);
         CountDownLatch prets = new CountDownLatch(2);
