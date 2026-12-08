@@ -1,0 +1,84 @@
+@startuml sequence-creer-mission
+' TransLogix — diagramme de séquence « Créer une mission sans chevauchement » (itération 3).
+' Suit le code de main : MissionFormulaireController.enregistrer, MissionService.creer / reserver / remplir /
+' vehiculeAffectable / chauffeurAffectable / verifierChevauchement / verifierConge.
+'   java -jar plantuml.jar -tpng docs/iteration3/sequence-creer-mission.puml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor Dispatcher
+participant "MissionFormulaireController" as Form
+participant "DispatcherUi\n(boîte de dialogue)" as Ui
+participant "MissionService" as Service
+participant "UniteDeTravail" as Unite
+participant "MissionDao" as MissionDao
+participant "ClientService" as Clients
+participant "VehiculeDao" as VehiculeDao
+participant "EmployeService" as Employes
+participant "CongeService" as Conges
+
+Dispatcher -> Ui : clic « Enregistrer »
+Ui -> Form : enregistrer()
+Form -> Service : creer(clientId, vehiculeId, chauffeurId,\n villes, cargaison, poids, dateDebut, dateFin)
+Service -> Unite : executer(...)
+activate Unite
+note right of Unite
+  MySQL : une transaction (JdbcUniteDeTravail).
+  Mémoire : un verrou de l'application (VerrouLocal).
+end note
+Service -> MissionDao : verrouillerRessources(vehiculeId, chauffeurId)
+note right of MissionDao
+  SELECT … FOR UPDATE sur le véhicule puis le chauffeur :
+  un second dispatcher attend la fin de cette réservation.
+end note
+
+Service -> Clients : trouver(clientId)
+Service -> VehiculeDao : findById(vehiculeId)
+VehiculeDao --> Service : vehicule
+alt véhicule absent ou statut ≠ EN_SERVICE
+  Service --> Form : ValidationException « Le véhicule … ne peut pas être affecté »
+else véhicule en service
+  Service -> Employes : listerChauffeurs()
+  Employes --> Service : chauffeurs actifs
+  alt chauffeurId absent de la liste
+    Service --> Form : ValidationException « Seul un chauffeur actif peut être affecté »
+  else chauffeur actif
+    Service -> Service : contrôles des villes, du poids et des dates
+    Service -> MissionDao : findByVehicule(vehiculeId)
+    MissionDao --> Service : missions du véhicule
+    Service -> MissionDao : findByChauffeur(chauffeurId)
+    MissionDao --> Service : missions du chauffeur
+    note right of Service
+      chevauche(a, b) : a.debut < b.fin et b.debut < a.fin
+      (missions ANNULEE ignorées, deux missions qui se touchent sont permises)
+    end note
+    alt chevauchement avec une autre mission
+      Service --> Form : ValidationException « Chevauchement : le véhicule / le chauffeur … »
+    else aucun chevauchement
+      Service -> Conges : listerParEmploye(chauffeurId)
+      Conges --> Service : demandes de congé
+      alt congé APPROUVE sur la période
+        Service --> Form : ValidationException « Le chauffeur … est en congé approuvé »
+      else chauffeur disponible
+        Service -> Service : statut PLANIFIEE, prochaineReference()
+        Service -> MissionDao : save(mission)
+        MissionDao --> Service : mission (id, référence TRJ-…)
+        Unite --> Service : validation (commit)
+        Service --> Form : mission
+        Form --> Ui : retour normal
+        Ui --> Dispatcher : fenêtre fermée, tableau des missions actualisé
+      end
+    end
+  end
+end
+
+opt une ValidationException a été levée
+  Unite --> Service : annulation (rollback)
+  Form --> Ui : ValidationException
+  Ui --> Dispatcher : Dialogues.erreur(message), le formulaire reste ouvert
+end
+deactivate Unite
+@enduml
