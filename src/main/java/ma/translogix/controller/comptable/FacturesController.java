@@ -33,6 +33,7 @@ import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.Imprimable;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.model.Client;
@@ -47,7 +48,7 @@ import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
 /** "Facturation clients": searchable invoice register; new invoice and payment in dialogs. No rules here. */
-public class FacturesController {
+public class FacturesController implements Imprimable {
 
     /** First option of the status filter: no restriction. */
     private static final String PAGE = "comptable/factures.fxml";
@@ -374,10 +375,30 @@ public class FacturesController {
     @FXML
     private void exporter() {
         try {
-            Rapport rapport = AppContext.rapportService().factures(List.copyOf(table.getItems()));
-            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
-                    List.of("Factures affichées à l'écran (recherche, filtres et tri appliqués)."), false),
-                    table.getScene().getWindow());
+            ExportRapport.proposer(documentAImprimer(), table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
+    }
+
+    /** Impression/export de toutes les factures affich?es (filtres appliqu?s). */
+    @Override
+    public ImpressionRapport.Document documentAImprimer() {
+        Rapport rapport = AppContext.rapportService().factures(List.copyOf(table.getItems()));
+        return new ImpressionRapport.Document(rapport,
+                List.of("Factures affich?es ? l'?cran (recherche, filtres et tri appliqu?s)."), false);
+    }
+
+    /** Impression d'une seule facture (action par ligne). */
+    private void imprimerFacture(Facture facture) {
+        if (facture == null) {
+            return;
+        }
+        try {
+            Rapport rapport = AppContext.rapportService().factures(List.of(facture));
+            ImpressionRapport.imprimer(new ImpressionRapport.Document(rapport,
+                    List.of("D?tail de la facture " + (facture.getNumero() == null ? "-" : facture.getNumero()) + "."),
+                    false), table.getScene().getWindow());
         } catch (RuntimeException e) {
             Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
         }

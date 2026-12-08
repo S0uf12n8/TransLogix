@@ -95,7 +95,7 @@
                 <TableColumn fx:id="colTva" text="TVA (14%)" prefWidth="100" minWidth="90"/>
                 <TableColumn fx:id="colTtc" text="MONTANT TTC" prefWidth="120" minWidth="105"/>
                 <TableColumn fx:id="colStatut" text="STATUT" prefWidth="105" minWidth="95"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="135" minWidth="120" sortable="false"/>
+                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="210" minWidth="190" sortable="false"/>
             </columns>
         </TableView>
     </VBox>
