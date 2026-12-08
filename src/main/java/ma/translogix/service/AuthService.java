@@ -4,7 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -31,6 +31,7 @@ public class AuthService {
 
     public static final String ECHEC = "Email ou mot de passe incorrect.";
     public static final String MODULE_AUDIT = "Connexion";
+    private static final String PREFIXE_REUSSITE = "Connexion réussie (";
     public static final int ESSAIS_MAX = 5;
     public static final Duration BLOCAGE = Duration.ofMinutes(15);
 
@@ -74,7 +75,7 @@ public class AuthService {
         tentatives.remove(cle);
         mettreAJourLeHash(utilisateur, motDePasse);
         audit.enregistrer(utilisateur.getNomComplet() + " (" + utilisateur.getRole().getLibelle() + ")",
-                MODULE_AUDIT, "Connexion réussie (" + cle + ")", ResultatAudit.REUSSI);
+                MODULE_AUDIT, PREFIXE_REUSSITE + cle + ")", ResultatAudit.REUSSI);
         return utilisateur;
     }
 
@@ -86,12 +87,21 @@ public class AuthService {
         if (email == null || email.isBlank()) {
             return Optional.empty();
         }
-        String action = "Connexion réussie (" + email.trim().toLowerCase(Locale.ROOT) + ")";
-        return audit.lister().stream()
-                .filter(e -> MODULE_AUDIT.equals(e.getModule()) && action.equals(e.getAction())
-                        && e.getResultat() == ResultatAudit.REUSSI)
-                .map(EvenementAudit::getHorodatage)
-                .max(Comparator.naturalOrder());
+        return Optional.ofNullable(dernieresConnexions().get(email.trim().toLowerCase(Locale.ROOT)));
+    }
+
+    /** Last successful login of every email that ever logged in (key: email in lower case), in one pass. */
+    public Map<String, LocalDateTime> dernieresConnexions() {
+        Map<String, LocalDateTime> resultat = new HashMap<>();
+        for (EvenementAudit e : audit.lister()) {
+            String action = e.getAction();
+            if (MODULE_AUDIT.equals(e.getModule()) && e.getResultat() == ResultatAudit.REUSSI && action != null
+                    && action.startsWith(PREFIXE_REUSSITE) && action.endsWith(")")) {
+                String email = action.substring(PREFIXE_REUSSITE.length(), action.length() - 1);
+                resultat.merge(email, e.getHorodatage(), (a, b) -> a.isAfter(b) ? a : b);
+            }
+        }
+        return resultat;
     }
 
     /** True while this email is blocked (for the login screen or tests). */

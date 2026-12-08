@@ -58,7 +58,7 @@
                 </graphic>
             </Button>
         </FlowPane>
-        <TableView fx:id="table" fixedCellSize="52" prefHeight="440" styleClass="flat-table">
+        <TableView fx:id="table" fixedCellSize="64" prefHeight="460" styleClass="flat-table, table-detail">
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
@@ -66,12 +66,12 @@
                 <Label text="Aucun utilisateur ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colNom" text="NOM" prefWidth="120"/>
-                <TableColumn fx:id="colPrenom" text="PR&#201;NOM" prefWidth="120"/>
-                <TableColumn fx:id="colEmail" text="EMAIL" prefWidth="210"/>
-                <TableColumn fx:id="colRole" text="R&#212;LE" prefWidth="150"/>
-                <TableColumn fx:id="colActif" text="STATUT" prefWidth="100"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="290" sortable="false"/>
+                <TableColumn fx:id="colUtilisateur" text="Utilisateur" prefWidth="250"/>
+                <TableColumn fx:id="colRole" text="R&#244;le" prefWidth="150"/>
+                <TableColumn fx:id="colFicheRh" text="Fiche RH" prefWidth="170"/>
+                <TableColumn fx:id="colConnexion" text="Derni&#232;re connexion" prefWidth="150"/>
+                <TableColumn fx:id="colActif" text="Statut" prefWidth="95"/>
+                <TableColumn fx:id="colActions" text="Actions" prefWidth="200" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

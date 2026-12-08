@@ -63,6 +63,9 @@ class AuthServiceTest {
         // The failed attempt and the other account's login do not count; case and spaces are ignored.
         assertEquals(Optional.of(attendue), auth.derniereConnexion(" Sara@Translogix.ma "));
         assertEquals(Optional.empty(), auth.derniereConnexion(null));
+        assertEquals(java.util.Set.of("sara@translogix.ma", "ali@translogix.ma"),
+                auth.dernieresConnexions().keySet()); // the whole table in one pass
+        assertEquals(attendue, auth.dernieresConnexions().get("sara@translogix.ma"));
     }
 
     @Test
