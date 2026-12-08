@@ -35,18 +35,26 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.model.Role;
 import ma.translogix.model.Utilisateur;
+import ma.translogix.service.Rapport;
 import ma.translogix.service.UtilisateurService;
 import ma.translogix.service.UtilisateurService.CritereUtilisateur;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
-/** User management screen: multi-criteria search (text, role, status), right-click menu and form dialogs, create/edit in a dialog. No business rules here. */
+/**
+ * User management screen: multi-criteria search (text, role, status), details window, create/edit and password
+ * dialogs, right-click menu and export of the rows shown. No business rules here.
+ */
 public class UtilisateursController {
 
     private static final String FORMULAIRE = Navigator.RACINE + "admin/utilisateur-dialog.fxml";
     private static final String FORMULAIRE_MOT_DE_PASSE = Navigator.RACINE + "admin/mot-de-passe-dialog.fxml";
+    private static final String FICHE = Navigator.RACINE + "admin/utilisateur-fiche-dialog.fxml";
 
     private static final String TOUS_LES_ROLES = "Tous les rôles";
     private static final String TOUS_LES_STATUTS = "Tous les statuts";
@@ -84,15 +92,21 @@ public class UtilisateursController {
         colActif.setCellFactory(col -> badge(statut -> "Actif".equals(statut) ? "badge-green" : "badge-gray"));
         colActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colActions.setCellFactory(col -> new TableCell<>() {
+            private final Button voir = new Button("Voir");
             private final Button modifier = new Button("Modifier");
+            private final Button motDePasse = new Button("Mot de passe");
             private final Button supprimer = new Button("Supprimer");
-            private final HBox boutons = new HBox(6, modifier, supprimer);
+            private final HBox boutons = new HBox(6, voir, modifier, motDePasse, supprimer);
 
             {
                 boutons.setAlignment(Pos.CENTER_LEFT);
+                voir.getStyleClass().add("link-orange");
                 modifier.getStyleClass().add("link-orange");
+                motDePasse.getStyleClass().add("link-orange");
                 supprimer.getStyleClass().add("link-red");
+                voir.setOnAction(e -> voir(getItem()));
                 modifier.setOnAction(e -> ouvrirFormulaire(getItem()));
+                motDePasse.setOnAction(e -> reinitialiserMotDePasse(getItem()));
                 supprimer.setOnAction(e -> supprimer(getItem()));
             }
 
@@ -152,6 +166,59 @@ public class UtilisateursController {
     @FXML
     private void nouveau() {
         ouvrirFormulaire(null);
+    }
+
+    /** CSV or print/PDF of the accounts shown (search, filters and sort applied). */
+    @FXML
+    private void exporter() {
+        try {
+            Rapport rapport = AppContext.rapportService().comptes(List.copyOf(table.getItems()));
+            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
+                    List.of("Comptes affichés à l'écran (recherche, filtres et tri appliqués)."), false),
+                    table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
+    }
+
+    /**
+     * Read-only details: account, last login (audit log) and linked RH record. "Modifier" and "Mot de passe"
+     * open the matching dialog once this one is closed.
+     */
+    private void voir(Utilisateur utilisateur) {
+        if (utilisateur == null) {
+            return;
+        }
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(FICHE));
+        DialogPane panneau;
+        try {
+            panneau = loader.load();
+            UtilisateurFicheController fiche = loader.getController();
+            fiche.preparer(utilisateur,
+                    AppContext.employeService().trouverParUtilisateur(utilisateur.getId()),
+                    AppContext.authService().derniereConnexion(utilisateur.getEmail()));
+        } catch (IOException | RuntimeException e) {
+            Dialogues.erreur("Impossible d'afficher la fiche : " + MessagesErreur.pourUtilisateur(e));
+            return;
+        }
+        ButtonType fermer = new ButtonType("Fermer", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType motDePasse = new ButtonType("Mot de passe", ButtonBar.ButtonData.LEFT);
+        ButtonType modifier = new ButtonType("Modifier", ButtonBar.ButtonData.OK_DONE);
+        panneau.getButtonTypes().setAll(fermer, motDePasse, modifier);
+        panneau.lookupButton(fermer).getStyleClass().add("btn-secondary");
+        panneau.lookupButton(motDePasse).getStyleClass().add("btn-secondary");
+        panneau.lookupButton(modifier).getStyleClass().add("btn-primary");
+
+        Dialog<ButtonType> dialogue = new Dialog<>();
+        dialogue.setDialogPane(panneau);
+        dialogue.setTitle("Fiche de " + utilisateur.getNomComplet());
+        dialogue.initOwner(table.getScene().getWindow());
+        ButtonType choix = dialogue.showAndWait().orElse(fermer);
+        if (choix == modifier) {
+            ouvrirFormulaire(utilisateur);
+        } else if (choix == motDePasse) {
+            reinitialiserMotDePasse(utilisateur);
+        }
     }
 
     /** Create (utilisateur == null) or edit dialog. */
@@ -227,22 +294,25 @@ public class UtilisateursController {
 
     /**
      * One context menu per row, built for that row's account: the Gérant gets no "Désactiver" or "Supprimer"
-     * entry (the service refuses them anyway). Double-click on a row opens the edit dialog.
+     * entry (the service refuses them anyway). Double-click on a row opens the details window.
      */
     private TableRow<Utilisateur> ligneAvecMenu() {
         TableRow<Utilisateur> ligne = new TableRow<>();
+        MenuItem voir = new MenuItem("Voir la fiche…");
         MenuItem modifier = new MenuItem("Modifier…");
         MenuItem statut = new MenuItem();
         MenuItem motDePasse = new MenuItem("Réinitialiser le mot de passe…");
         MenuItem email = new MenuItem("Copier l'email");
         MenuItem supprimer = new MenuItem("Supprimer…");
         supprimer.getStyleClass().add("menu-danger");
+        voir.setOnAction(e -> voir(ligne.getItem()));
         modifier.setOnAction(e -> ouvrirFormulaire(ligne.getItem()));
         statut.setOnAction(e -> basculerStatut(ligne.getItem()));
         motDePasse.setOnAction(e -> reinitialiserMotDePasse(ligne.getItem()));
         email.setOnAction(e -> PressePapiers.copier(ligne.getItem().getEmail()));
         supprimer.setOnAction(e -> supprimer(ligne.getItem()));
-        ContextMenu menu = new ContextMenu(modifier, statut, motDePasse, email, new SeparatorMenuItem(), supprimer);
+        SeparatorMenuItem separateur = new SeparatorMenuItem();
+        ContextMenu menu = new ContextMenu(voir, modifier, statut, motDePasse, email, separateur, supprimer);
 
         // Entries are set when the menu opens, so they follow the account's current state (it may have changed).
         menu.setOnShowing(e -> {
@@ -251,12 +321,12 @@ public class UtilisateursController {
             statut.setText(u.isActif() ? "Désactiver le compte…" : "Activer le compte…");
             statut.setVisible(!gerant || !u.isActif());
             supprimer.setVisible(!gerant);
-            menu.getItems().get(4).setVisible(!gerant); // separator before "Supprimer"
+            separateur.setVisible(!gerant); // separator before "Supprimer"
         });
         ligne.emptyProperty().addListener((obs, avant, vide) -> ligne.setContextMenu(vide ? null : menu));
         ligne.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !ligne.isEmpty()) {
-                ouvrirFormulaire(ligne.getItem());
+                voir(ligne.getItem());
             }
         });
         return ligne;

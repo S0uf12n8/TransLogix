@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.SVGPath?>
 
-<!-- User accounts (real data, in-memory DAO). Styled like the directory tables of admine.html.
+<!-- User accounts (real data: MySQL or memory, see Persistance). Styled like the directory tables of admine.html.
      The create/edit form opens in a dialog (admin/utilisateur-dialog.fxml), like the mockup's modal. -->
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="ma.translogix.controller.admin.UtilisateursController"
@@ -25,6 +25,7 @@
             <Label text="Comptes, r&#244;les et acc&#232;s de l'&#233;quipe." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Exporter" onAction="#exporter" styleClass="btn-secondary"/>
         <Button text="Nouvel utilisateur" onAction="#nouveau" styleClass="btn-primary">
             <graphic>
                 <SVGPath content="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" styleClass="btn-icon-white"/>
@@ -70,7 +71,7 @@
                 <TableColumn fx:id="colEmail" text="EMAIL" prefWidth="210"/>
                 <TableColumn fx:id="colRole" text="R&#212;LE" prefWidth="150"/>
                 <TableColumn fx:id="colActif" text="STATUT" prefWidth="100"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="160" sortable="false"/>
+                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="290" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

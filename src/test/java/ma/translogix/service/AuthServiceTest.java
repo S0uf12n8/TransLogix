@@ -11,10 +11,12 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import ma.translogix.dao.memory.InMemoryAuditDao;
 import ma.translogix.dao.memory.InMemoryUtilisateurDao;
 import ma.translogix.model.EvenementAudit;
@@ -43,6 +45,24 @@ class AuthServiceTest {
         utilisateurs = new UtilisateurService(dao, audit);
         auth = new AuthService(dao, audit, horloge);
         sara = utilisateurs.creer("Alami", "Sara", "sara@translogix.ma", "motdepasse1", Role.DISPATCHER);
+    }
+
+    @Test
+    void derniereConnexionEstLaDerniereConnexionReussieDuCompte() {
+        assertEquals(Optional.empty(), auth.derniereConnexion("sara@translogix.ma")); // never logged in
+
+        auth.connecter("sara@translogix.ma", "motdepasse1");
+        horloge.avancer(Duration.ofHours(3));
+        auth.connecter("SARA@translogix.ma", "motdepasse1");
+        LocalDateTime attendue = LocalDateTime.now(horloge);
+        horloge.avancer(Duration.ofHours(1));
+        assertThrows(ValidationException.class, () -> auth.connecter("sara@translogix.ma", "faux-mot"));
+        utilisateurs.creer("Bennani", "Ali", "ali@translogix.ma", "motdepasse1", Role.RH);
+        auth.connecter("ali@translogix.ma", "motdepasse1");
+
+        // The failed attempt and the other account's login do not count; case and spaces are ignored.
+        assertEquals(Optional.of(attendue), auth.derniereConnexion(" Sara@Translogix.ma "));
+        assertEquals(Optional.empty(), auth.derniereConnexion(null));
     }
 
     @Test

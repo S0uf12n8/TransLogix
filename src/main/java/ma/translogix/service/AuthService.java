@@ -3,10 +3,14 @@ package ma.translogix.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import ma.translogix.dao.UtilisateurDao;
+import ma.translogix.model.EvenementAudit;
 import ma.translogix.model.ResultatAudit;
 import ma.translogix.model.Utilisateur;
 import ma.translogix.util.PasswordHasher;
@@ -72,6 +76,22 @@ public class AuthService {
         audit.enregistrer(utilisateur.getNomComplet() + " (" + utilisateur.getRole().getLibelle() + ")",
                 MODULE_AUDIT, "Connexion réussie (" + cle + ")", ResultatAudit.REUSSI);
         return utilisateur;
+    }
+
+    /**
+     * Date of the last successful login of this email, read from the audit log (the line written by
+     * {@link #connecter}). Empty when the account never logged in.
+     */
+    public Optional<LocalDateTime> derniereConnexion(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        String action = "Connexion réussie (" + email.trim().toLowerCase(Locale.ROOT) + ")";
+        return audit.lister().stream()
+                .filter(e -> MODULE_AUDIT.equals(e.getModule()) && action.equals(e.getAction())
+                        && e.getResultat() == ResultatAudit.REUSSI)
+                .map(EvenementAudit::getHorodatage)
+                .max(Comparator.naturalOrder());
     }
 
     /** True while this email is blocked (for the login screen or tests). */

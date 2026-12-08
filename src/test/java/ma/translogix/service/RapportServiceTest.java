@@ -297,6 +297,21 @@ class RapportServiceTest {
                 inactifs.lignes());
     }
 
+    @Test
+    void lExportDesComptesGardeLesLignesEtLOrdreDeLEcran() {
+        Utilisateur sara = utilisateurs.creer("Alami", "Sara", "sara@translogix.ma", "motdepasse1", Role.DISPATCHER);
+        Utilisateur ali = utilisateurs.creer("Bennani", "Ali", "ali@translogix.ma", "motdepasse1", Role.RH);
+        utilisateurs.creer("Chraibi", "Nora", "nora@translogix.ma", "motdepasse1", Role.COMPTABLE);
+
+        Rapport r = service.comptes(List.of(ali, sara)); // filtered and sorted on screen
+
+        assertEquals(service.generer(TypeRapport.COMPTES, FiltreRapport.TOUT).entetes(), r.entetes());
+        assertEquals(List.of(List.of("Bennani", "Ali", "ali@translogix.ma", "Ressources humaines", "Actif"),
+                List.of("Alami", "Sara", "sara@translogix.ma", "Dispatcher", "Actif")), r.lignes());
+        assertEquals("2 comptes", r.resume());
+        assertTrue(r.nomFichier().startsWith("rapport-comptes-") && r.nomFichier().endsWith(".csv"));
+    }
+
     // ------------------------------------------------------------------ rules
 
     @Test
