@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import ma.translogix.dao.AuditDao;
 import ma.translogix.dao.BonCarburantDao;
 import ma.translogix.dao.ClientDao;
@@ -246,10 +247,13 @@ public final class AppContext {
      * Mohammed Bennani is linked to a demo driver account for the future "Mes ordres de transport" page ([O3]).
      */
     private static void semerRh(LocalDate aujourdhui) {
-        // With MySQL the staff survives restarts: seed it only into an empty table, like ComptesDemo. Replaying it
-        // would reset every document the RH user edited, and stop the app if a demo employee was deactivated
-        // (renouveler refuses a deactivated employee).
-        if (!EMPLOYE_SERVICE.lister().isEmpty()) {
+        // With MySQL the staff survives restarts: seed it only when the demo staff is incomplete, so an employee
+        // left by a test run no longer hides Bennani and the drivers the dispatcher seed needs. When all four demo
+        // CINs exist the seed is skipped, preserving every document the RH user edited.
+        List<Employe> existants = EMPLOYE_SERVICE.lister();
+        boolean demoComplet = List.of("ZZ-000101", "ZZ-000102", "ZZ-000103", "ZZ-000104").stream()
+                .allMatch(cin -> existants.stream().anyMatch(e -> cin.equals(e.getCin())));
+        if (demoComplet) {
             return;
         }
         Employe bennani = employeOuCree("Bennani", "Mohammed", "ZZ-000101", "900000101", Poste.CHAUFFEUR,
@@ -327,17 +331,23 @@ public final class AppContext {
 
     /** Demo clients from contable.html (names, ICE, phones). */
     private static void semerClients() {
-        if (!CLIENT_SERVICE.lister().isEmpty()) {
-            return;
+        // Like the RH seed: only the missing demo clients are added (found by ICE, or by name without ICE), so a
+        // database that already holds other clients still gets the four the dispatcher seed needs, and a demo
+        // client the user edited is never created twice.
+        clientOuCree("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
+                "Zone industrielle Ain Sebaa, Casablanca");
+        clientOuCree("Atlas Prime Transports", "002136985000047", "0537 72 64 11", "Avenue Hassan II, Rabat");
+        clientOuCree("Souss Express Logistique", "001874520000031", "0528 82 37 05",
+                "Quartier industriel Tassila, Agadir");
+        clientOuCree("Maroc Primeurs Agadir", null, "0528 23 90 14", "Marché de gros, Inezgane");
+    }
+
+    private static void clientOuCree(String nom, String ice, String telephone, String adresse) {
+        boolean existe = CLIENT_SERVICE.lister().stream()
+                .anyMatch(c -> ice != null ? ice.equals(c.getIce()) : nom.equals(c.getNom()));
+        if (!existe) {
+            CLIENT_SERVICE.creer(nom, ice, telephone, null, adresse, Client.DELAI_PAR_DEFAUT);
         }
-        CLIENT_SERVICE.creer("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
-                null, "Zone industrielle Ain Sebaa, Casablanca", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Atlas Prime Transports", "002136985000047", "0537 72 64 11",
-                null, "Avenue Hassan II, Rabat", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Souss Express Logistique", "001874520000031", "0528 82 37 05",
-                null, "Quartier industriel Tassila, Agadir", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Maroc Primeurs Agadir", null, "0528 23 90 14",
-                null, "Marché de gros, Inezgane", Client.DELAI_PAR_DEFAUT);
     }
 
     /**
@@ -385,6 +395,12 @@ public final class AppContext {
         return m.getId();
     }
 
+    /** The demo vehicle, or the one already in the database with this matricule (seed must survive a partial run). */
+    private static Vehicule vehiculeOuCree(String matricule, String marque, String modele, String capacite) {
+        return VEHICULE_DAO.findByMatricule(matricule)
+                .orElseGet(() -> VEHICULE_SERVICE.creer(matricule, marque, modele, new BigDecimal(capacite)));
+    }
+
     /**
      * Demo fleet and missions from dispatcher.html (Hamid's sample rows). Missions go through MissionService, so
      * the seed obeys the no-overlap rule; drivers are the RH seed drivers, clients the comptable seed clients.
@@ -393,11 +409,11 @@ public final class AppContext {
      * TRJ-9084 goes to Youssef Amrani (the mockup's Karim El Idrissi is not an RH seed employee).
      */
     private static void semerDispatcher(LocalDateTime maintenant) {
-        Vehicule volvo = VEHICULE_SERVICE.creer("12345-A-6", "Volvo", "FH", new BigDecimal("26"));
-        Vehicule scania = VEHICULE_SERVICE.creer("67890-B-2", "Scania", "R500", new BigDecimal("26"));
-        Vehicule man = VEHICULE_SERVICE.creer("45678-C-1", "MAN", "TGX", new BigDecimal("32"));
-        Vehicule daf = VEHICULE_SERVICE.creer("11223-D-8", "DAF", "XF", new BigDecimal("30"));
-        Vehicule atelier = VEHICULE_SERVICE.creer("98765-B-2", "Scania", "R450", new BigDecimal("26"));
+        Vehicule volvo = vehiculeOuCree("12345-A-6", "Volvo", "FH", "26");
+        Vehicule scania = vehiculeOuCree("67890-B-2", "Scania", "R500", "26");
+        Vehicule man = vehiculeOuCree("45678-C-1", "MAN", "TGX", "32");
+        Vehicule daf = vehiculeOuCree("11223-D-8", "DAF", "XF", "30");
+        Vehicule atelier = vehiculeOuCree("98765-B-2", "Scania", "R450", "26");
         VEHICULE_SERVICE.changerStatut(atelier.getId(), StatutVehicule.MAINTENANCE);
 
         Long bennani = chauffeur("Bennani");
