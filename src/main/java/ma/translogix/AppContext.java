@@ -331,17 +331,23 @@ public final class AppContext {
 
     /** Demo clients from contable.html (names, ICE, phones). */
     private static void semerClients() {
-        if (!CLIENT_SERVICE.lister().isEmpty()) {
-            return;
+        // Like the RH seed: only the missing demo clients are added (found by ICE, or by name without ICE), so a
+        // database that already holds other clients still gets the four the dispatcher seed needs, and a demo
+        // client the user edited is never created twice.
+        clientOuCree("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
+                "Zone industrielle Ain Sebaa, Casablanca");
+        clientOuCree("Atlas Prime Transports", "002136985000047", "0537 72 64 11", "Avenue Hassan II, Rabat");
+        clientOuCree("Souss Express Logistique", "001874520000031", "0528 82 37 05",
+                "Quartier industriel Tassila, Agadir");
+        clientOuCree("Maroc Primeurs Agadir", null, "0528 23 90 14", "Marché de gros, Inezgane");
+    }
+
+    private static void clientOuCree(String nom, String ice, String telephone, String adresse) {
+        boolean existe = CLIENT_SERVICE.lister().stream()
+                .anyMatch(c -> ice != null ? ice.equals(c.getIce()) : nom.equals(c.getNom()));
+        if (!existe) {
+            CLIENT_SERVICE.creer(nom, ice, telephone, null, adresse, Client.DELAI_PAR_DEFAUT);
         }
-        CLIENT_SERVICE.creer("LogiMaroc SARL", "001525487000012", "0522 45 18 90",
-                null, "Zone industrielle Ain Sebaa, Casablanca", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Atlas Prime Transports", "002136985000047", "0537 72 64 11",
-                null, "Avenue Hassan II, Rabat", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Souss Express Logistique", "001874520000031", "0528 82 37 05",
-                null, "Quartier industriel Tassila, Agadir", Client.DELAI_PAR_DEFAUT);
-        CLIENT_SERVICE.creer("Maroc Primeurs Agadir", null, "0528 23 90 14",
-                null, "Marché de gros, Inezgane", Client.DELAI_PAR_DEFAUT);
     }
 
     /**
