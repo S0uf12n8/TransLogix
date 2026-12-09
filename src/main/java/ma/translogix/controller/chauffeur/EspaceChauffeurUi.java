@@ -2,6 +2,7 @@ package ma.translogix.controller.chauffeur;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,17 +32,24 @@ import javafx.util.Duration;
 import ma.translogix.controller.chauffeur.Rows.ExpenseRow;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.model.Client;
+import ma.translogix.model.Depense;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
+import ma.translogix.model.StatutDepense;
 import ma.translogix.model.StatutMission;
+import ma.translogix.model.TypeDepense;
 import ma.translogix.model.Vehicule;
+import ma.translogix.service.DeclarationsChauffeurService;
+import ma.translogix.service.DeclarationsChauffeurService.SyntheseRecus;
+import ma.translogix.service.DepenseService;
 import ma.translogix.service.EspaceChauffeurService;
+import ma.translogix.util.Formats;
 import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
 
 /**
- * Bridge between the 12 driver FXML sections and the main TransLogix application.
+ * Bridge between the six driver FXML sections and the main TransLogix application.
  * They run inside the main shell only (the standalone "zip" window was removed).
  *
  * The zip version kept every value here as hardcoded demo data. This version keeps the
@@ -85,7 +93,7 @@ public final class EspaceChauffeurUi {
 
     // Shared observable state used by the sections.
     public final Map<String, MissionData> missionData = new LinkedHashMap<>();
-    /** Receipts have no service in the main app yet: they stay session-local. */
+    /** The driver's receipts as the accountant sees them, re-read by chargerDeclarations(). */
     public final ObservableList<ExpenseRow> expenseRows = FXCollections.observableArrayList();
 
     /** Mission ref currently shown by the detail / POD screens. */
@@ -102,6 +110,8 @@ public final class EspaceChauffeurUi {
 
     // Registered page controllers (the shell loads each page once per visit).
     private ExpensesController expenses;
+    /** KPI row of the receipts page, computed with the receipts read by the last chargerDeclarations(). */
+    private SyntheseRecus syntheseRecus = SyntheseRecus.VIDE;
     private Stage modalStage;
 
     private EspaceChauffeurUi() {
@@ -112,6 +122,10 @@ public final class EspaceChauffeurUi {
 
     private static EspaceChauffeurService espace() {
         return ma.translogix.AppContext.espaceChauffeurService();
+    }
+
+    private static DeclarationsChauffeurService declarations() {
+        return ma.translogix.AppContext.declarationsChauffeurService();
     }
 
     /** The employee behind the logged-in account, read once per reload. */
@@ -194,7 +208,7 @@ public final class EspaceChauffeurUi {
         return client(m.getClientId()).map(Client::getNom).orElse("—");
     }
 
-    /** Re-read missions, clients, vehicles and compliance from the main services. */
+    /** Re-read missions, clients, vehicles and receipts from the main services. */
     public void reload() {
         loadedForUserId = currentUserId();
         charge = true;
@@ -248,6 +262,7 @@ public final class EspaceChauffeurUi {
         if (selectedMissionRef == null || !missionData.containsKey(selectedMissionRef)) {
             selectedMissionRef = missionData.keySet().stream().findFirst().orElse(null);
         }
+        chargerDeclarations();
     }
 
     public void demarrer(String ref) {
@@ -301,12 +316,57 @@ public final class EspaceChauffeurUi {
 
     public ExpensesController expenses() { return expenses; }
 
-    /** Session-local receipt, visible even if the receipts page has not been opened yet. */
-    public void addReceipt(String tripRef, String type, String station, String amount) {
-        expenseRows.add(0, new ExpenseRow("REC-" + System.currentTimeMillis(), Ui.firstToken(tripRef), type,
-                station, amount + " MAD", "En attente", "amber"));
+    // ------------------------------------------------------------------ receipts (saved)
+
+    /** Started missions of this driver, for the receipt form. */
+    public List<Mission> missionsPourRecu() {
+        return declarations().missionsPourRecu();
     }
 
+    /** Saves the receipt through DepenseService (the accountant validates it), then re-reads the list. */
+    public Depense soumettreRecu(Long missionId, TypeDepense type, String station, BigDecimal montant,
+                                 BigDecimal litres) {
+        Depense depense = declarations().soumettreRecu(missionId, type, station, montant, litres);
+        chargerDeclarations();
+        return depense;
+    }
+
+    public SyntheseRecus syntheseRecus() {
+        return syntheseRecus;
+    }
+
+    /** The driver's receipts as the accountant sees them (statuses included). */
+    private void chargerDeclarations() {
+        if (chauffeur == null) {
+            syntheseRecus = SyntheseRecus.VIDE;
+            expenseRows.clear();
+            return;
+        }
+        try {
+            List<Depense> recus = declarations().mesRecus();
+            syntheseRecus = declarations().synthese(recus); // before setAll: the receipts page refreshes on change
+            expenseRows.setAll(recus.stream().map(this::ligneRecu).toList());
+        } catch (RuntimeException e) {
+            setErreur(e);
+        }
+    }
+
+    private ExpenseRow ligneRecu(Depense d) {
+        String classe = switch (d.getStatut()) {
+            case EN_ATTENTE -> "amber";
+            case VALIDEE -> "green";
+            case REFUSEE -> "red";
+        };
+        String statut = DepenseService.libelleStatut(d.getStatut())
+                + (d.getStatut() == StatutDepense.REFUSEE && d.getMotifRefus() != null ? " : " + d.getMotifRefus() : "");
+        return new ExpenseRow("N° " + d.getId(), referenceMission(d.getMissionId()), d.getType().getLibelle(),
+                d.getStation(), Formats.mad(d.getMontant()), statut, classe);
+    }
+
+    private String referenceMission(Long missionId) {
+        return missionsByRef.values().stream().filter(m -> m.getId().equals(missionId))
+                .map(Mission::getReference).findFirst().orElse("—");
+    }
 
     public void navigate(String tabId) {
         String page = PAGES.get(tabId);

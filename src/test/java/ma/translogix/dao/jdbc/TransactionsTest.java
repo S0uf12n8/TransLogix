@@ -1,6 +1,7 @@
 package ma.translogix.dao.jdbc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -19,6 +20,7 @@ import java.util.Properties;
 import java.util.logging.Logger;
 import ma.translogix.dao.DonneesException;
 import ma.translogix.dao.DonneesException.Type;
+import ma.translogix.util.ValidationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,7 @@ class TransactionsTest {
     void preparer() {
         journal = new Connexion();
         PILOTE.journal = journal;
+        PILOTE.ouvertures = 0;
     }
 
     private static ConnexionBase base() {
@@ -104,6 +107,69 @@ class TransactionsTest {
         assertEquals(List.of("setAutoCommit(false)", "rollback", "close"), journal.appels);
     }
 
+    // #80: the DAOs called during a transaction share its connection.
+
+    @Test
+    void unDaoAppeleDansLaTransactionUtiliseSaConnexionSansLaFermer() {
+        ConnexionBase base = base();
+
+        Transactions.dansTransaction(base, connexion -> {
+            try (Connection duDao = base.ouvrir()) { // what every JDBC DAO does
+                duDao.setAutoCommit(true);           // forwarded to the same connection
+            }
+            return null;
+        });
+
+        assertEquals(1, PILOTE.ouvertures, "une seule connexion pour toute la transaction");
+        assertEquals(List.of("setAutoCommit(false)", "setAutoCommit(true)", "commit", "close"), journal.appels,
+                "le close() du DAO est ignoré ; seule la transaction ferme la connexion");
+    }
+
+    @Test
+    void uneTransactionImbriqueeRejointLaPremiere() {
+        ConnexionBase base = base();
+
+        String resultat = Transactions.dansTransaction(base,
+                externe -> Transactions.dansTransaction(base, interne -> "imbriquée"));
+
+        assertEquals("imbriquée", resultat);
+        assertEquals(1, PILOTE.ouvertures);
+        assertEquals(List.of("setAutoCommit(false)", "commit", "close"), journal.appels);
+    }
+
+    @Test
+    void apresUneTransactionEnEchecChaqueOuvertureRedevientNeuve() throws SQLException {
+        ConnexionBase base = base();
+        assertThrows(DonneesException.class, () -> Transactions.dansTransaction(base, connexion -> {
+            throw new SQLException("verrou expiré", "40001", 1205);
+        }));
+
+        assertNull(base.transactionEnCours(), "la connexion est détachée même après un rollback");
+        base.ouvrir().close();
+        assertEquals(2, PILOTE.ouvertures);
+    }
+
+    @Test
+    void uniteDeTravailJdbcValideOuAnnuleLaTransaction() {
+        JdbcUniteDeTravail unite = new JdbcUniteDeTravail(base());
+        assertEquals("ok", unite.executer(() -> "ok"));
+        assertEquals(List.of("setAutoCommit(false)", "commit", "close"), journal.appels);
+
+        journal.appels.clear();
+        ValidationException refus = new ValidationException("Chevauchement : test");
+        assertSame(refus, assertThrows(ValidationException.class, () -> unite.executer(() -> {
+            throw refus;
+        })));
+        assertEquals(List.of("setAutoCommit(false)", "rollback", "close"), journal.appels);
+    }
+
+    @Test
+    void verrouillerLesRessourcesHorsTransactionEstRefuse() {
+        JdbcMissionDao dao = new JdbcMissionDao(base());
+        assertThrows(IllegalStateException.class, () -> dao.verrouillerRessources(1L, 2L));
+        assertEquals(0, PILOTE.ouvertures, "aucune connexion ouverte pour rien");
+    }
+
     /** Records the transaction calls; every other Connection method returns a harmless default. */
     private static final class Connexion implements InvocationHandler {
         final List<String> appels = new ArrayList<>();
@@ -139,12 +205,14 @@ class TransactionsTest {
     /** Minimal JDBC driver returning the recorded fake connection for the test URL only. */
     private static final class Pilote implements Driver {
         Connexion journal;
+        int ouvertures;
 
         @Override
         public Connection connect(String url, Properties info) throws SQLException {
             if (!acceptsURL(url)) {
                 return null;
             }
+            ouvertures++;
             return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
                     new Class<?>[] {Connection.class}, journal);
         }

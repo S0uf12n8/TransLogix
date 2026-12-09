@@ -13,8 +13,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import ma.translogix.dao.CritereMission;
 import ma.translogix.dao.MissionDao;
+import ma.translogix.dao.UniteDeTravail;
 import ma.translogix.dao.VehiculeDao;
 import ma.translogix.model.DemandeConge;
 import ma.translogix.model.Employe;
@@ -30,6 +32,8 @@ import ma.translogix.util.ValidationException;
  * Missions ([H2], [H4]). The project's core rule: a vehicle or a driver is never on two missions at the same time.
  * Two missions overlap when a.debut < b.fin and b.debut < a.fin, so missions that only touch (end = start) are allowed.
  * Cancelled missions never block anything. A driver on approved leave during the mission is refused too (#90).
+ * With several PCs on the same database, the check and the save run in one {@link UniteDeTravail} that first
+ * locks the vehicle and the driver, so two dispatchers can never both pass the check (#80).
  */
 public class MissionService {
 
@@ -62,15 +66,24 @@ public class MissionService {
     private final ClientService clients;
     private final CongeService conges;
     private final Clock clock;
+    private final UniteDeTravail unite;
 
+    /** In memory (tests, no database): units run one at a time inside this application. */
     public MissionService(MissionDao dao, VehiculeDao vehicules, EmployeService employes, ClientService clients,
                           CongeService conges, Clock clock) {
+        this(dao, vehicules, employes, clients, conges, clock, UniteDeTravail.verrouLocal());
+    }
+
+    /** {@code unite} must use the same storage as {@code dao} (AppContext builds both from the same choice). */
+    public MissionService(MissionDao dao, VehiculeDao vehicules, EmployeService employes, ClientService clients,
+                          CongeService conges, Clock clock, UniteDeTravail unite) {
         this.dao = dao;
         this.vehicules = vehicules;
         this.employes = employes;
         this.clients = clients;
         this.conges = conges;
         this.clock = clock;
+        this.unite = Objects.requireNonNull(unite, "unite");
     }
 
     /** All missions, by reference (TRJ-9081 first). */
@@ -168,31 +181,33 @@ public class MissionService {
     /** A new mission starts PLANIFIEE with the next TRJ-xxxx reference. */
     public Mission creer(Long clientId, Long vehiculeId, Long chauffeurId, String villeDepart, String villeArrivee,
                          String cargaison, BigDecimal poidsTonnes, LocalDateTime dateDebut, LocalDateTime dateFin) {
-        Mission m = new Mission();
-        m.setStatut(StatutMission.PLANIFIEE);
-        remplir(m, clientId, vehiculeId, chauffeurId, villeDepart, villeArrivee, cargaison, poidsTonnes,
-                dateDebut, dateFin);
-        m.setReference(prochaineReference());
-        // JDBC ([H6], Iteration 3): the overlap check and this insert must run in ONE transaction that locks
-        // the vehicle and driver rows (SELECT ... FOR UPDATE), otherwise two dispatchers can both pass the check.
-        return dao.save(m);
+        return reserver(vehiculeId, chauffeurId, () -> {
+            Mission m = new Mission();
+            m.setStatut(StatutMission.PLANIFIEE);
+            remplir(m, clientId, vehiculeId, chauffeurId, villeDepart, villeArrivee, cargaison, poidsTonnes,
+                    dateDebut, dateFin);
+            m.setReference(prochaineReference());
+            return dao.save(m);
+        });
     }
 
     /** Only a planned mission can be edited; the reference and status do not change. */
     public void modifier(Long id, Long clientId, Long vehiculeId, Long chauffeurId, String villeDepart,
                          String villeArrivee, String cargaison, BigDecimal poidsTonnes, LocalDateTime dateDebut,
                          LocalDateTime dateFin) {
-        Mission m = trouver(id);
-        if (m.getStatut() != StatutMission.PLANIFIEE) {
-            throw new ValidationException("Seule une mission planifiée peut être modifiée ("
-                    + m.getReference() + " est « " + m.getStatut().getLibelle() + " »).");
-        }
-        Mission copie = new Mission(m.getId(), m.getReference(), null, null, null, null, null, null, null, null,
-                null, m.getStatut());
-        remplir(copie, clientId, vehiculeId, chauffeurId, villeDepart, villeArrivee, cargaison, poidsTonnes,
-                dateDebut, dateFin);
-        // JDBC: same transaction and row locks as in creer().
-        dao.update(copie);
+        reserver(vehiculeId, chauffeurId, () -> {
+            Mission m = trouver(id);
+            if (m.getStatut() != StatutMission.PLANIFIEE) {
+                throw new ValidationException("Seule une mission planifiée peut être modifiée ("
+                        + m.getReference() + " est « " + m.getStatut().getLibelle() + " »).");
+            }
+            Mission copie = new Mission(m.getId(), m.getReference(), null, null, null, null, null, null, null,
+                    null, null, m.getStatut());
+            remplir(copie, clientId, vehiculeId, chauffeurId, villeDepart, villeArrivee, cargaison, poidsTonnes,
+                    dateDebut, dateFin);
+            dao.update(copie);
+            return null;
+        });
     }
 
     public void demarrer(Long id) {
@@ -210,18 +225,32 @@ public class MissionService {
      * The mission being assigned is excluded from the comparison (it can keep its own resources).
      */
     public Mission assigner(Long missionId, Long vehiculeId, Long chauffeurId) {
-        Mission m = trouver(missionId);
-        if (m.getStatut() != StatutMission.PLANIFIEE) {
-            throw new ValidationException("Seule une mission planifiée peut être assignée ("
-                    + m.getReference() + " est « " + m.getStatut().getLibelle() + " »).");
-        }
-        Vehicule vehicule = vehiculeAffectable(vehiculeId);
-        Employe chauffeur = chauffeurAffectable(chauffeurId);
-        verifierChevauchement(m, vehicule, chauffeur);
-        m.setVehiculeId(vehicule.getId());
-        m.setChauffeurId(chauffeur.getId());
-        dao.update(m);
-        return m;
+        return reserver(vehiculeId, chauffeurId, () -> {
+            Mission m = trouver(missionId);
+            if (m.getStatut() != StatutMission.PLANIFIEE) {
+                throw new ValidationException("Seule une mission planifiée peut être assignée ("
+                        + m.getReference() + " est « " + m.getStatut().getLibelle() + " »).");
+            }
+            Vehicule vehicule = vehiculeAffectable(vehiculeId);
+            Employe chauffeur = chauffeurAffectable(chauffeurId);
+            verifierChevauchement(m, vehicule, chauffeur);
+            m.setVehiculeId(vehicule.getId());
+            m.setChauffeurId(chauffeur.getId());
+            dao.update(m);
+            return m;
+        });
+    }
+
+    /**
+     * Runs a booking (create, edit, assign) as one unit: lock the vehicle and the driver FIRST, then check
+     * and save. A second dispatcher booking the same truck waits for the first one, then sees its mission
+     * and is refused with « Chevauchement : … » (#80). Any error cancels the whole unit.
+     */
+    private <T> T reserver(Long vehiculeId, Long chauffeurId, Supplier<T> reservation) {
+        return unite.executer(() -> {
+            dao.verrouillerRessources(vehiculeId, chauffeurId);
+            return reservation.get();
+        });
     }
 
     public void annuler(Long id) {

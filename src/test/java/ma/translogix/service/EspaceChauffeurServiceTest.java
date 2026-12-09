@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import ma.translogix.dao.memory.InMemoryClientDao;
 import ma.translogix.dao.memory.InMemoryFactureDao;
 import ma.translogix.model.Client;
@@ -27,6 +28,7 @@ class EspaceChauffeurServiceTest {
     private static final Long COMPTE_SANS_FICHE = 999L;
 
     private MissionsDeTest flotte;
+    private InMemoryClientDao clientDao;
     private Long client;
     private Employe beta;
     private Long compteConnecte;
@@ -34,7 +36,7 @@ class EspaceChauffeurServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryClientDao clientDao = new InMemoryClientDao();
+        clientDao = new InMemoryClientDao();
         flotte = new MissionsDeTest(clientDao, new InMemoryFactureDao(), HORLOGE);
         client = clientDao.save(new Client(null, "Client Test", null, null, null, null, 30)).getId();
         flotte.employes.lierCompte(flotte.chauffeur.getId(), COMPTE_ALPHA);

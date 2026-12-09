@@ -43,7 +43,7 @@
                 <ComboBox fx:id="champRole" promptText="Choisir un r&#244;le" maxWidth="Infinity" styleClass="form-combo"/>
             </VBox>
             <CheckBox fx:id="champActif" text="Compte actif" selected="true"/>
-            <Label text="Les comptes sont gard&#233;s en m&#233;moire tant que la base de donn&#233;es n'est pas branch&#233;e." wrapText="true" styleClass="form-note"/>
+            <Label text="Le mot de passe n'est jamais enregistr&#233; en clair : seule son empreinte (hachage) est conserv&#233;e." wrapText="true" styleClass="form-note"/>
         </VBox>
     </content>
 </DialogPane>

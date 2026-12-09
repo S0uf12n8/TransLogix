@@ -3,10 +3,14 @@ package ma.translogix.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import ma.translogix.dao.UtilisateurDao;
+import ma.translogix.model.EvenementAudit;
 import ma.translogix.model.ResultatAudit;
 import ma.translogix.model.Utilisateur;
 import ma.translogix.util.PasswordHasher;
@@ -27,6 +31,7 @@ public class AuthService {
 
     public static final String ECHEC = "Email ou mot de passe incorrect.";
     public static final String MODULE_AUDIT = "Connexion";
+    private static final String PREFIXE_REUSSITE = "Connexion réussie (";
     public static final int ESSAIS_MAX = 5;
     public static final Duration BLOCAGE = Duration.ofMinutes(15);
 
@@ -70,8 +75,33 @@ public class AuthService {
         tentatives.remove(cle);
         mettreAJourLeHash(utilisateur, motDePasse);
         audit.enregistrer(utilisateur.getNomComplet() + " (" + utilisateur.getRole().getLibelle() + ")",
-                MODULE_AUDIT, "Connexion réussie (" + cle + ")", ResultatAudit.REUSSI);
+                MODULE_AUDIT, PREFIXE_REUSSITE + cle + ")", ResultatAudit.REUSSI);
         return utilisateur;
+    }
+
+    /**
+     * Date of the last successful login of this email, read from the audit log (the line written by
+     * {@link #connecter}). Empty when the account never logged in.
+     */
+    public Optional<LocalDateTime> derniereConnexion(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(dernieresConnexions().get(email.trim().toLowerCase(Locale.ROOT)));
+    }
+
+    /** Last successful login of every email that ever logged in (key: email in lower case), in one pass. */
+    public Map<String, LocalDateTime> dernieresConnexions() {
+        Map<String, LocalDateTime> resultat = new HashMap<>();
+        for (EvenementAudit e : audit.lister()) {
+            String action = e.getAction();
+            if (MODULE_AUDIT.equals(e.getModule()) && e.getResultat() == ResultatAudit.REUSSI && action != null
+                    && action.startsWith(PREFIXE_REUSSITE) && action.endsWith(")")) {
+                String email = action.substring(PREFIXE_REUSSITE.length(), action.length() - 1);
+                resultat.merge(email, e.getHorodatage(), (a, b) -> a.isAfter(b) ? a : b);
+            }
+        }
+        return resultat;
     }
 
     /** True while this email is blocked (for the login screen or tests). */

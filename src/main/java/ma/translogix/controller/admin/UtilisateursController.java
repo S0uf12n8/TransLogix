@@ -2,10 +2,16 @@ package ma.translogix.controller.admin;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -33,23 +39,36 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.IconesAction;
+import ma.translogix.controller.common.IconesAction.Icone;
+import ma.translogix.controller.common.ImpressionRapport;
+import ma.translogix.model.Employe;
 import ma.translogix.model.Role;
 import ma.translogix.model.Utilisateur;
+import ma.translogix.service.Rapport;
 import ma.translogix.service.UtilisateurService;
 import ma.translogix.service.UtilisateurService.CritereUtilisateur;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
-/** User management screen: multi-criteria search (text, role, status), right-click menu and form dialogs, create/edit in a dialog. No business rules here. */
+/**
+ * User management screen: multi-criteria search (text, role, status), details window, create/edit and password
+ * dialogs, right-click menu and export of the rows shown. No business rules here.
+ */
 public class UtilisateursController {
 
     private static final String FORMULAIRE = Navigator.RACINE + "admin/utilisateur-dialog.fxml";
     private static final String FORMULAIRE_MOT_DE_PASSE = Navigator.RACINE + "admin/mot-de-passe-dialog.fxml";
+    private static final String FICHE = Navigator.RACINE + "admin/utilisateur-fiche-dialog.fxml";
 
     private static final String TOUS_LES_ROLES = "Tous les rôles";
     private static final String TOUS_LES_STATUTS = "Tous les statuts";
+    private static final DateTimeFormatter DATE_HEURE = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm");
     private static final String ACTIFS = "Actifs";
     private static final String INACTIFS = "Inactifs";
 
@@ -58,42 +77,34 @@ public class UtilisateursController {
     @FXML private ComboBox<String> filtreStatut;
     @FXML private Label compteur;
     @FXML private TableView<Utilisateur> table;
-    @FXML private TableColumn<Utilisateur, String> colNom;
-    @FXML private TableColumn<Utilisateur, String> colPrenom;
-    @FXML private TableColumn<Utilisateur, String> colEmail;
+    @FXML private TableColumn<Utilisateur, Utilisateur> colUtilisateur;
     @FXML private TableColumn<Utilisateur, String> colRole;
+    @FXML private TableColumn<Utilisateur, String> colFicheRh;
+    @FXML private TableColumn<Utilisateur, LocalDateTime> colConnexion;
     @FXML private TableColumn<Utilisateur, String> colActif;
     @FXML private TableColumn<Utilisateur, Utilisateur> colActions;
 
     private final UtilisateurService service = AppContext.utilisateurService();
     private final ObservableList<Utilisateur> donnees = FXCollections.observableArrayList();
     private FilteredList<Utilisateur> filtres;
+    /** Read again at each refresh: last login per email (audit log) and RH record per account. */
+    private Map<String, LocalDateTime> connexions = Map.of();
+    private Map<Long, Employe> fichesRh = Map.of();
 
     @FXML
     private void initialize() {
-        colNom.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNom()));
-        colNom.setCellFactory(col -> texte("cell-strong"));
-        colPrenom.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPrenom()));
-        colPrenom.setCellFactory(col -> texte("cell-normal"));
-        colEmail.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEmail()));
-        colEmail.setCellFactory(col -> texte("cell-normal"));
-        colRole.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRole().getLibelle()));
-        colRole.setCellFactory(col -> badge(libelle ->
-                Role.GERANT.getLibelle().equals(libelle) ? "badge-orange" : "badge-blue"));
-        colActif.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isActif() ? "Actif" : "Inactif"));
-        colActif.setCellFactory(col -> badge(statut -> "Actif".equals(statut) ? "badge-green" : "badge-gray"));
-        colActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
-        colActions.setCellFactory(col -> new TableCell<>() {
-            private final Button modifier = new Button("Modifier");
-            private final Button supprimer = new Button("Supprimer");
-            private final HBox boutons = new HBox(6, modifier, supprimer);
+        colUtilisateur.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
+        colUtilisateur.setComparator(Comparator.comparing(Utilisateur::getNom, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Utilisateur::getPrenom, String.CASE_INSENSITIVE_ORDER));
+        colUtilisateur.setCellFactory(col -> new TableCell<>() {
+            private final Label nom = new Label();
+            private final Label email = new Label();
+            private final VBox bloc = new VBox(2, nom, email);
 
             {
-                boutons.setAlignment(Pos.CENTER_LEFT);
-                modifier.getStyleClass().add("link-orange");
-                supprimer.getStyleClass().add("link-red");
-                modifier.setOnAction(e -> ouvrirFormulaire(getItem()));
-                supprimer.setOnAction(e -> supprimer(getItem()));
+                nom.getStyleClass().add("cell-titre");
+                email.getStyleClass().add("cell-soustitre");
+                bloc.setAlignment(Pos.CENTER_LEFT);
             }
 
             @Override
@@ -104,9 +115,68 @@ public class UtilisateursController {
                     setGraphic(null);
                     return;
                 }
-                // The Gérant account cannot be deleted: no dead "Supprimer" link on its row.
-                supprimer.setVisible(u.getRole() != Role.GERANT);
-                supprimer.setManaged(u.getRole() != Role.GERANT);
+                nom.setText(u.getNomComplet());
+                email.setText(u.getEmail());
+                setGraphic(bloc);
+            }
+        });
+        colRole.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRole().getLibelle()));
+        colRole.setCellFactory(col -> badge(libelle ->
+                Role.GERANT.getLibelle().equals(libelle) ? "badge-orange" : "badge-blue"));
+        colFicheRh.setCellValueFactory(c -> new SimpleStringProperty(ficheRh(c.getValue())));
+        colFicheRh.setCellFactory(col -> texte("cell-normal"));
+        colConnexion.setCellValueFactory(c -> new SimpleObjectProperty<>(
+                connexions.get(c.getValue().getEmail().toLowerCase(Locale.ROOT))));
+        colConnexion.setComparator(Comparator.nullsFirst(Comparator.naturalOrder()));
+        colConnexion.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(LocalDateTime quand, boolean empty) {
+                super.updateItem(quand, empty);
+                setGraphic(null);
+                getStyleClass().removeAll("cell-normal", "cell-sub");
+                if (empty) {
+                    setText(null);
+                    return;
+                }
+                setText(quand == null ? "Jamais" : DATE_HEURE.format(quand));
+                getStyleClass().add(quand == null ? "cell-sub" : "cell-normal");
+            }
+        });
+        colActif.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isActif() ? "Actif" : "Inactif"));
+        colActif.setCellFactory(col -> badge(statut -> "Actif".equals(statut)
+                ? "badge-green badge-outline" : "badge-gray badge-outline"));
+        colActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
+        colActions.setCellFactory(col -> new TableCell<>() {
+            private final Button voir = IconesAction.bouton(Icone.VOIR, "Voir la fiche", () -> voir(getItem()));
+            private final Button modifier = IconesAction.bouton(Icone.MODIFIER, "Modifier",
+                    () -> ouvrirFormulaire(getItem()));
+            private final Button motDePasse = IconesAction.bouton(Icone.MOT_DE_PASSE,
+                    "Réinitialiser le mot de passe", () -> reinitialiserMotDePasse(getItem()));
+            private final Button statut = IconesAction.bouton(Icone.STATUT, "Désactiver le compte",
+                    () -> basculerStatut(getItem()));
+            private final Button supprimer = IconesAction.bouton(Icone.SUPPRIMER, "Supprimer",
+                    () -> supprimer(getItem()));
+            private final HBox boutons = new HBox(2, voir, modifier, motDePasse, statut, supprimer);
+
+            {
+                boutons.setAlignment(Pos.CENTER_LEFT);
+            }
+
+            @Override
+            protected void updateItem(Utilisateur u, boolean empty) {
+                super.updateItem(u, empty);
+                setText(null);
+                if (empty || u == null) {
+                    setGraphic(null);
+                    return;
+                }
+                // The Gérant account can be neither deleted nor deactivated: no dead button on its row.
+                boolean gerant = u.getRole() == Role.GERANT;
+                supprimer.setVisible(!gerant);
+                supprimer.setManaged(!gerant);
+                statut.setVisible(!gerant || !u.isActif());
+                statut.setManaged(!gerant || !u.isActif());
+                IconesAction.infobulle(statut, u.isActif() ? "Désactiver le compte" : "Activer le compte");
                 setGraphic(boutons);
             }
         });
@@ -152,6 +222,59 @@ public class UtilisateursController {
     @FXML
     private void nouveau() {
         ouvrirFormulaire(null);
+    }
+
+    /** CSV or print/PDF of the accounts shown (search, filters and sort applied). */
+    @FXML
+    private void exporter() {
+        try {
+            Rapport rapport = AppContext.rapportService().comptes(List.copyOf(table.getItems()));
+            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
+                    List.of("Comptes affichés à l'écran (recherche, filtres et tri appliqués)."), false),
+                    table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
+    }
+
+    /**
+     * Read-only details: account, last login (audit log) and linked RH record. "Modifier" and "Mot de passe"
+     * open the matching dialog once this one is closed.
+     */
+    private void voir(Utilisateur utilisateur) {
+        if (utilisateur == null) {
+            return;
+        }
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(FICHE));
+        DialogPane panneau;
+        try {
+            panneau = loader.load();
+            UtilisateurFicheController fiche = loader.getController();
+            fiche.preparer(utilisateur,
+                    AppContext.employeService().trouverParUtilisateur(utilisateur.getId()),
+                    AppContext.authService().derniereConnexion(utilisateur.getEmail()));
+        } catch (IOException | RuntimeException e) {
+            Dialogues.erreur("Impossible d'afficher la fiche : " + MessagesErreur.pourUtilisateur(e));
+            return;
+        }
+        ButtonType fermer = new ButtonType("Fermer", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType motDePasse = new ButtonType("Mot de passe", ButtonBar.ButtonData.LEFT);
+        ButtonType modifier = new ButtonType("Modifier", ButtonBar.ButtonData.OK_DONE);
+        panneau.getButtonTypes().setAll(fermer, motDePasse, modifier);
+        panneau.lookupButton(fermer).getStyleClass().add("btn-secondary");
+        panneau.lookupButton(motDePasse).getStyleClass().add("btn-secondary");
+        panneau.lookupButton(modifier).getStyleClass().add("btn-primary");
+
+        Dialog<ButtonType> dialogue = new Dialog<>();
+        dialogue.setDialogPane(panneau);
+        dialogue.setTitle("Fiche de " + utilisateur.getNomComplet());
+        dialogue.initOwner(table.getScene().getWindow());
+        ButtonType choix = dialogue.showAndWait().orElse(fermer);
+        if (choix == modifier) {
+            ouvrirFormulaire(utilisateur);
+        } else if (choix == motDePasse) {
+            reinitialiserMotDePasse(utilisateur);
+        }
     }
 
     /** Create (utilisateur == null) or edit dialog. */
@@ -227,22 +350,25 @@ public class UtilisateursController {
 
     /**
      * One context menu per row, built for that row's account: the Gérant gets no "Désactiver" or "Supprimer"
-     * entry (the service refuses them anyway). Double-click on a row opens the edit dialog.
+     * entry (the service refuses them anyway). Double-click on a row opens the details window.
      */
     private TableRow<Utilisateur> ligneAvecMenu() {
         TableRow<Utilisateur> ligne = new TableRow<>();
+        MenuItem voir = new MenuItem("Voir la fiche…");
         MenuItem modifier = new MenuItem("Modifier…");
         MenuItem statut = new MenuItem();
         MenuItem motDePasse = new MenuItem("Réinitialiser le mot de passe…");
         MenuItem email = new MenuItem("Copier l'email");
         MenuItem supprimer = new MenuItem("Supprimer…");
         supprimer.getStyleClass().add("menu-danger");
+        voir.setOnAction(e -> voir(ligne.getItem()));
         modifier.setOnAction(e -> ouvrirFormulaire(ligne.getItem()));
         statut.setOnAction(e -> basculerStatut(ligne.getItem()));
         motDePasse.setOnAction(e -> reinitialiserMotDePasse(ligne.getItem()));
         email.setOnAction(e -> PressePapiers.copier(ligne.getItem().getEmail()));
         supprimer.setOnAction(e -> supprimer(ligne.getItem()));
-        ContextMenu menu = new ContextMenu(modifier, statut, motDePasse, email, new SeparatorMenuItem(), supprimer);
+        SeparatorMenuItem separateur = new SeparatorMenuItem();
+        ContextMenu menu = new ContextMenu(voir, modifier, statut, motDePasse, email, separateur, supprimer);
 
         // Entries are set when the menu opens, so they follow the account's current state (it may have changed).
         menu.setOnShowing(e -> {
@@ -251,12 +377,12 @@ public class UtilisateursController {
             statut.setText(u.isActif() ? "Désactiver le compte…" : "Activer le compte…");
             statut.setVisible(!gerant || !u.isActif());
             supprimer.setVisible(!gerant);
-            menu.getItems().get(4).setVisible(!gerant); // separator before "Supprimer"
+            separateur.setVisible(!gerant); // separator before "Supprimer"
         });
         ligne.emptyProperty().addListener((obs, avant, vide) -> ligne.setContextMenu(vide ? null : menu));
         ligne.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !ligne.isEmpty()) {
-                ouvrirFormulaire(ligne.getItem());
+                voir(ligne.getItem());
             }
         });
         return ligne;
@@ -278,8 +404,19 @@ public class UtilisateursController {
     }
 
     private void rafraichir() {
+        connexions = AppContext.authService().dernieresConnexions();
+        fichesRh = AppContext.employeService().lister().stream()
+                .filter(e -> e.getUtilisateurId() != null)
+                .collect(Collectors.toMap(Employe::getUtilisateurId, e -> e, (a, b) -> a));
         donnees.setAll(service.lister());
         appliquerFiltres();
+        table.refresh();
+    }
+
+    /** "MAT-2021-01 · Chauffeur", or a dash when the account has no RH record. */
+    private String ficheRh(Utilisateur u) {
+        Employe e = fichesRh.get(u.getId());
+        return e == null ? "—" : e.getMatricule() + " · " + e.getPoste().getLibelle();
     }
 
     private static TableCell<Utilisateur, String> texte(String styleClass) {
@@ -307,8 +444,8 @@ public class UtilisateursController {
                     setGraphic(null);
                     return;
                 }
-                Label badge = new Label("● " + item);
-                badge.getStyleClass().add(classePour.apply(item));
+                Label badge = new Label(item);
+                badge.getStyleClass().addAll(classePour.apply(item).split(" "));
                 setGraphic(badge);
             }
         };

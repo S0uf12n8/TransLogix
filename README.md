@@ -9,8 +9,9 @@ Built with **Java 21**, **JavaFX 21** (FXML), **MySQL 8** and **Maven**. Univers
 **Core rule:** the system refuses overlapping vehicle or driver assignments, and every delivered
 mission is linked to its invoice.
 
-> **Status (26 Nov 2026):** iteration 2 delivered (tag `v0.2-iteration2`). Iteration 3 is in progress
-> and due on **10 Dec 2026**. `main` builds green: 438 tests, 0 failures.
+> **Status (10 Dec 2026):** iteration 3 delivered (tag `v0.3-iteration3`). `main` builds green:
+> 729 tests, 0 failures, 0 skipped (MySQL tests included). A Windows package that needs no Java
+> install is attached to each GitHub Release (see [`docs/release.md`](docs/release.md)).
 
 ---
 
@@ -20,11 +21,11 @@ Each user signs in and sees only the screens for their role.
 
 | Role | Screens |
 |---|---|
-| **Gérant / Admin** | Dashboard with charts, user management (create, edit, deactivate, reset password), audit log, reports with CSV export |
-| **Dispatcher** | Missions (multi-criteria search, right-click menu, status changes, chart, export), planning and assignment with overlap check, fleet with availability chart, fuel vouchers, incidents |
-| **Comptable** | Clients, invoices generated from delivered missions (right-click menu), payments, dashboard charts |
-| **RH** | Employees, compliance documents (licences, medical visits) with expiry status, dashboard |
-| **Chauffeur** | His own missions only (start / deliver), mission detail, history, incidents, expenses, vehicle inspection, proof of delivery, profile |
+| **Gérant / Admin** | Dashboard with charts, user management (create, edit, deactivate, reset password), audit log, reports with CSV export; can open every module except the driver space |
+| **Dispatcher** | Missions (multi-criteria search, right-click menu, status changes, chart, CSV export), planning and assignment with overlap and leave checks, fleet with availability chart, fuel vouchers, incidents reported by drivers |
+| **Comptable** | Dashboard charts, clients, invoices generated from delivered missions (right-click menu, CSV export), payments, expense validation, receivables and late payments, treasury with charts and CSV export, payroll, accounting journal |
+| **RH** | Dashboard with charts and CSV export, employees (search, filters, right-click menu), compliance documents (licences, medical visits) with expiry status, leave requests with approval |
+| **Chauffeur** | Their own missions only (start / deliver), dashboard chart, mission detail, history with search and CSV export, incidents, expenses, vehicle inspection, proof of delivery, profile |
 
 ---
 
@@ -108,8 +109,16 @@ This is the same command the CI runs. A good run ends with `BUILD SUCCESS` and 0
 - **Unit tests** (JUnit 5) cover the services: business rules, overlap check, mission life cycle,
   invoicing, and the numbers behind the charts.
 - **DAO tests**: one shared contract test per DAO, run against both the in-memory and the MySQL
-  version. The MySQL tests run only when `DB_URL` is set; without it they are skipped (44 today).
-  To run them locally, start the container and set the three variables from section 3 first.
+  version. The MySQL tests run only when `DB_URL` is set; without it they are skipped.
+  They empty their tables, so they refuse any database whose name does not end in `_test`: point
+  them at `translogix_test` (created by the Docker init script), never at `translogix_db`:
+
+  ```powershell
+  $env:DB_URL = "jdbc:mysql://localhost:3307/translogix_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  $env:DB_USER = "translogix_user"
+  $env:DB_PASSWORD = "translogix_pass"
+  .\mvnw.cmd -B verify
+  ```
 
 **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw -B verify` against a MySQL 8 service
 on every pull request and on every push to `main`. The check is called `build`.
@@ -166,20 +175,26 @@ src/main/resources/
 
 ---
 
-## 6. Iteration 3: where we are
+## 6. Iteration 3: what was delivered
 
 | Goal | State |
 |---|---|
-| Charts from real data | ✅ Admin, Comptable and Dispatcher · 🔄 RH (branch in progress) |
-| Dynamic reports, export | ✅ Admin reports, Dispatcher missions · 🔄 other modules |
-| Multi-criteria search | ✅ Admin users, Dispatcher missions · 🔄 RH, Comptable, Chauffeur |
-| Dialogs and right-click menus | ✅ Admin, Comptable invoices, Dispatcher missions, Chauffeur · 🔄 RH |
-| MySQL storage | ✅ Users, audit log · 🔄 Clients, invoices, payments (DAOs written, not wired yet) · 🔄 Missions, fleet, employees |
+| Charts from real data | ✅ Every space: Admin dashboard, Comptable dashboard, receivables and treasury, Dispatcher missions and fleet, RH dashboard, Chauffeur dashboard |
+| Reports and CSV export | ✅ Admin reports, Comptable invoices and treasury, Dispatcher missions, RH dashboard, Chauffeur history |
+| Multi-criteria search | ✅ Admin users, Comptable pages, Dispatcher missions, RH employees (text, job, status), Chauffeur missions and history |
+| Dialogs and right-click menus | ✅ Admin, Comptable, Dispatcher missions, RH employees, Chauffeur |
+| MySQL storage | ✅ 13 tables: users, audit log, employees, compliance documents, leave requests, clients, vehicles, missions, invoices, payments, expenses, fuel vouchers, incidents |
+| Business rules | ✅ Overlapping vehicle or driver assignments refused (check and save done as one locked step), drivers on approved leave refused, one invoice per delivered mission |
 | DB error handling | ✅ Clear message at start-up and in the sidebar when MySQL is down; SQL errors shown in French |
-| Tests | ✅ 438 tests, 0 failures |
+| Tests | ✅ 729 tests, 0 failures, 0 skipped (MySQL tests included) |
 
-Until a module's MySQL storage is wired in `AppContext`, that module's data stays in memory even
-when `Base MySQL connectée` is shown.
+Known limits:
+
+- **Payroll** is still kept in memory: payslips are lost when the application restarts, even with MySQL.
+- The login lockout counters also live in memory (see Security).
+
+Design documents for this iteration (class diagram, sequence diagram, architecture) are in
+[`docs/iteration3/`](docs/iteration3/).
 
 ---
 
@@ -188,11 +203,11 @@ when `Base MySQL connectée` is shown.
 | Member | Role | Module |
 |---|---|---|
 | Souf | Gérant / Admin, project lead | admin, dashboard, users |
-| Hiba | Comptable | clients, invoices, payments |
-| Hamid | Dispatcher | missions, assignment, fleet |
-| Majda | RH | employees, compliance |
+| Hiba | Comptable | clients, invoices, payments, expenses, payroll, treasury |
+| Hamid | Dispatcher | missions, assignment, fleet, fuel, incidents |
+| Majda | RH | employees, compliance, leave requests |
 | Oussama | Chauffeur | driver workspace |
-| Mohamed | Documentation | diagrams, docs |
+| Mohamed | Documentation | diagrams, architecture |
 
 ---
 

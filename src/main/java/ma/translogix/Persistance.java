@@ -14,8 +14,8 @@ import ma.translogix.dao.jdbc.SchemaBase;
  *   <li>{@link Mode#MEMOIRE_SECOURS}: DB_URL is set but MySQL could not be reached. The app still starts, in memory,
  *       tells the user why and shows that nothing will be saved, instead of crashing on the login screen.</li>
  * </ul>
- * Only the tables that have a JDBC DAO are in MySQL; AppContext keeps the other modules in memory until their
- * JDBC DAOs are delivered.
+ * In MYSQL mode every module is saved except payroll slips (no table yet); {@link #MODULES_EN_BASE} and
+ * {@link #MODULES_EN_MEMOIRE} say so in the sidebar tooltip, and PersistanceTest checks them against AppContext.
  */
 public final class Persistance {
 
@@ -50,8 +50,9 @@ public final class Persistance {
         /** What is (not) saved, in French, for the sidebar tooltip. */
         public String detail() {
             return switch (mode) {
-                case MYSQL -> "Enregistrés dans MySQL : " + String.join(", ", MODULES_EN_BASE) + ". Les autres "
-                        + "données restent en mémoire jusqu'à la livraison de leur stockage MySQL.";
+                case MYSQL -> "Enregistrés dans MySQL : " + String.join(", ", MODULES_EN_BASE) + "."
+                        + (MODULES_EN_MEMOIRE.isEmpty() ? "" : " Restent en mémoire (perdus au redémarrage) : "
+                                + String.join(", ", MODULES_EN_MEMOIRE) + ".");
                 case MEMOIRE -> "DB_URL n'est pas défini : toutes les données sont en mémoire et repartent des "
                         + "données de démonstration au prochain démarrage.";
                 case MEMOIRE_SECOURS -> probleme + " L'application fonctionne en mode démonstration : les "
@@ -60,9 +61,13 @@ public final class Persistance {
         }
     }
 
-    /** What AppContext keeps in MySQL today; add a module here when it switches its DAOs to JDBC. */
-    static final List<String> MODULES_EN_BASE = List.of("comptes utilisateurs",
-            "journal d'audit");
+    /** What AppContext keeps in MySQL today (JDBC DAO when the database is available). */
+    static final List<String> MODULES_EN_BASE = List.of("comptes utilisateurs", "journal d'audit", "personnel",
+            "documents de conformité", "congés", "clients", "factures", "paiements clients", "véhicules", "missions",
+            "bons de carburant", "incidents", "dépenses", "bulletins de paie");
+
+    /** What AppContext still keeps in memory only; move it to MODULES_EN_BASE when its JDBC DAO is wired. */
+    static final List<String> MODULES_EN_MEMOIRE = List.of();
 
     private static Etat etat;
 

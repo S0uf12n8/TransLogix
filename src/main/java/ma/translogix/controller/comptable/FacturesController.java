@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,13 +32,17 @@ import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.model.Client;
 import ma.translogix.model.Facture;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.FactureService;
+import ma.translogix.service.Rapport;
 import ma.translogix.util.Formats;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
@@ -360,5 +365,21 @@ public class FacturesController {
 
     private String client(Facture f) {
         return nomsClients.getOrDefault(f.getClientId(), "—");
+    }
+
+    /**
+     * "Exporter": the invoices shown right now (search, filters and sort applied), as print/PDF or CSV, with the
+     * columns and totals of the admin "Facturation" report. An empty table gives a file with the header only.
+     */
+    @FXML
+    private void exporter() {
+        try {
+            Rapport rapport = AppContext.rapportService().factures(List.copyOf(table.getItems()));
+            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
+                    List.of("Factures affichées à l'écran (recherche, filtres et tri appliqués)."), false),
+                    table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
     }
 }

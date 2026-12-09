@@ -22,7 +22,7 @@ public class EspaceChauffeurService {
     /** The only moves a driver may make: PLANIFIEE -> EN_COURS and EN_COURS -> LIVREE. */
     private static final Set<StatutMission> STATUTS_AUTORISES = Set.of(StatutMission.EN_COURS, StatutMission.LIVREE);
 
-    /** On the road first, then the next departures, then the history (most recent first). */
+    /** On the road first, then the next departures, then the finished missions (most recent first). */
     private static final Comparator<Mission> ORDRE = Comparator
             .comparingInt((Mission m) -> switch (m.getStatut()) {
                 case EN_COURS -> 0;
