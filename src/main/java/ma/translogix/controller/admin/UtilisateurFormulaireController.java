@@ -43,7 +43,7 @@ public class UtilisateurFormulaireController {
         titre.setText(creation ? "Nouvel utilisateur" : "Modifier " + utilisateur.getNomComplet());
         description.setText(creation
                 ? "Complétez les informations du nouveau compte."
-                : "Le mot de passe ne se change pas ici.");
+                : "Pour changer le mot de passe, utilisez le lien « Mot de passe » de la ligne.");
         blocMotDePasse.setVisible(creation);
         blocMotDePasse.setManaged(creation);
         champActif.setVisible(!creation);

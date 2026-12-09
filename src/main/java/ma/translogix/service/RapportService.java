@@ -250,10 +250,17 @@ public class RapportService {
 
     /** Staff accounts, by name. */
     private Rapport comptes(FiltreRapport f) {
-        List<List<String>> lignes = utilisateurs.lister().stream()
+        return comptes(utilisateurs.lister().stream()
                 .filter(u -> f.avecLeStatut(u.isActif() ? ACTIF : INACTIF))
-                .map(RapportService::ligneCompte)
-                .toList();
+                .toList());
+    }
+
+    /**
+     * The accounts given, in their order: the "Exporter" button of the users page sends the rows shown on
+     * screen (search, filters and sort already applied).
+     */
+    public Rapport comptes(List<Utilisateur> retenus) {
+        List<List<String>> lignes = retenus.stream().map(RapportService::ligneCompte).toList();
         return new Rapport("Comptes utilisateurs", nomFichier("comptes"),
                 List.of("Nom", "Prénom", "Email", "Rôle", "Statut"),
                 lignes, pluriel(lignes.size(), "compte", "comptes"));

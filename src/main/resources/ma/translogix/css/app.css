@@ -509,6 +509,35 @@
     -fx-underline: true;
 }
 
+/* =========================== DETAILED TABLE + ICON ACTIONS (mockup: clients table) ===========================
+   .table-detail: title-case dark headers, taller rows, a bold name with a grey line under it. */
+.table-detail .column-header .label {
+    -fx-text-fill: #172033;
+    -fx-font-size: 12px;
+}
+.table-detail .column-header {
+    -fx-padding: 12 10;
+}
+.cell-titre { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #172033; }
+.cell-soustitre { -fx-font-size: 11px; -fx-text-fill: #64748b; }
+.badge-outline.badge-green { -fx-border-color: #bbf7d0; -fx-border-radius: 999; }
+.badge-outline.badge-gray  { -fx-border-color: #e2e8f0; -fx-border-radius: 999; }
+.action-icon {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 5;
+    -fx-cursor: hand;
+}
+.action-icon:hover { -fx-background-color: #f1f5f9; }
+.action-icon:focused { -fx-background-color: #f1f5f9; -fx-background-insets: 0; }
+.action-svg { -fx-scale-x: 0.8; -fx-scale-y: 0.8; }
+.action-voir .action-svg      { -fx-fill: #2563eb; }
+.action-modifier .action-svg  { -fx-fill: #0d9488; }
+.action-cle .action-svg       { -fx-fill: #7c3aed; }
+.action-statut .action-svg    { -fx-fill: #f59e0b; }
+.action-imprimer .action-svg  { -fx-fill: #475569; }
+.action-supprimer .action-svg { -fx-fill: #ef4444; }
+
 /* =========================== SEARCH FIELD =========================== */
 .search-field {
     -fx-background-color: white;
