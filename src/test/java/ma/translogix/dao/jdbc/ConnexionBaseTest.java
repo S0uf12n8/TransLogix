@@ -43,10 +43,10 @@ class ConnexionBaseTest {
 
     /** Every table of the app, parents before children (the order the foreign keys need). */
     @Test
-    void schemaDecoupeEnTreizeTablesSansCommentaire() {
+    void schemaDecoupeEnQuatorzeTablesSansCommentaire() {
         List<String> tables = List.of("utilisateurs", "audit_evenements", "employes", "documents_conformite",
                 "conges", "clients", "vehicules", "missions", "factures", "paiements", "depenses",
-                "bons_carburant", "incidents");
+                "bons_carburant", "incidents", "paies");
         List<String> instructions = BaseDeTest.instructions();
 
         assertEquals(tables.size(), instructions.size());
