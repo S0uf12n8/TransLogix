@@ -11,8 +11,8 @@
          <children>
             <VBox HBox.hgrow="ALWAYS">
                <children>
-                  <Label styleClass="eyebrow, pb-2" text="DOSSIER ADMINISTRATIF" />
-                  <Label styleClass="section-sub" text="Vérification de la validité de vos pièces et attestations professionnelles." />
+                  <Label styleClass="eyebrow, pb-2" text="MON PROFIL" />
+                  <Label styleClass="section-sub" text="Informations personnelles du chauffeur." />
                </children>
             </VBox>
             <Button mnemonicParsing="false" onAction="#requestAttestation" styleClass="btn-secondary" text="Demander Attestation RH">
@@ -24,8 +24,7 @@
       </HBox>
       <GridPane hgap="20.0">
          <columnConstraints>
-            <ColumnConstraints hgrow="ALWAYS" percentWidth="33.333" />
-            <ColumnConstraints hgrow="ALWAYS" percentWidth="66.667" />
+            <ColumnConstraints hgrow="ALWAYS" percentWidth="100.0" />
          </columnConstraints>
          <rowConstraints>
             <RowConstraints vgrow="SOMETIMES" />
@@ -69,15 +68,6 @@
                               <Text fx:id="depotText" style="-fx-font-size: 12px; -fx-fill: #172033;" text=" —" />
                            </children>
                         </TextFlow>
-                     </children>
-                  </VBox>
-               </children>
-            </VBox>
-            <VBox spacing="16.0" styleClass="panel, p-5" GridPane.columnIndex="1" GridPane.valignment="TOP">
-               <children>
-                  <Label styleClass="h3" text="Cartes &amp; Permis Obligatoires" />
-                  <VBox fx:id="docsBox" spacing="12.0">
-                     <children>
                      </children>
                   </VBox>
                </children>

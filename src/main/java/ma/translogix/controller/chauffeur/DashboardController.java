@@ -17,7 +17,6 @@ import ma.translogix.util.Navigator;
 
 /** Section 1 : Tableau de bord. */
 public class DashboardController {
-    private static final String HISTORIQUE = "chauffeur/history.fxml";
 
     @FXML private StackPane bannerPane;
     @FXML private ProgressBar tripProgressBar, kpiDoneBar;
@@ -112,12 +111,10 @@ public class DashboardController {
         ctx.toast("Point GPS mis à jour : position enregistrée sur la mission "
                 + (active == null ? "—" : nvl(active.ref)) + ".");
     }
-    @FXML private void openIncident() { EspaceChauffeurUi.get().openIncidentModal(); }
     @FXML private void openExpense() { EspaceChauffeurUi.get().openExpenseModal(); }
     @FXML private void onPause() { EspaceChauffeurUi.get().toast("Début de pause obligatoire enregistré sur le tachygraphe."); }
     @FXML private void goInspection() { EspaceChauffeurUi.get().navigate("driver-inspection"); }
     @FXML private void goPod() { EspaceChauffeurUi.get().navigate("driver-pod"); }
-    @FXML private void goChat() { EspaceChauffeurUi.get().navigate("driver-chat"); }
 
     /** Pie chart fed only by EspaceChauffeurService; no figure is written in the FXML or here. */
     private void remplirGraphiqueStatuts() {
@@ -135,15 +132,9 @@ public class DashboardController {
             long pourcent = total == 0 ? 0 : Math.round(nombre * 100.0 / total);
             String detail = entree.getKey().getLibelle() + " : " + nombre
                     + (nombre > 1 ? " missions" : " mission") + ", " + pourcent + " %";
-            switch (entree.getKey()) {
-                // Missions passées : l'historique, déjà filtré ; missions à venir ou en cours : « Mes missions ».
-                // Le libellé du statut est exactement une valeur du filtre « Statut » de l'historique.
-                case LIVREE, FACTUREE, ANNULEE -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
-                        "Clic : voir dans l'historique",
-                        () -> Navigator.ouvrir(HISTORIQUE, entree.getKey().getLibelle()));
-                default -> GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
-                        "Clic : voir mes missions", () -> Navigator.ouvrir("chauffeur/missions.fxml"));
-            }
+            // Toutes les tranches renvoient vers la liste des missions conservée.
+            GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
+                    "Clic : voir mes missions", () -> Navigator.ouvrir("chauffeur/missions.fxml"));
         }
         statutsVides.setVisible(total == 0);
         statutsVides.setManaged(total == 0);

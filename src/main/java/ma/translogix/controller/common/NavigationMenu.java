@@ -148,8 +148,8 @@ public final class NavigationMenu {
                             ICONE_ALERTE, true),
                     new Entree("Carburant & bons", "dispatcher/carburant.fxml", "Carburant & péages",
                             ICONE_CARBURANT, true));
-            // Driver menu: the 12 screens of the espace-chauffeur integration. Missions, detail, history
-            // and the two administrative pages read the main services; the rest are still demo pages.
+            // Driver menu: only the screens kept after the chauffeur cleanup.
+            // Profile is kept as personal information only (no permits/documents section).
             case CHAUFFEUR -> List.of(
                     new Entree("Tableau de bord", "chauffeur/dashboard.fxml", "Cockpit chauffeur",
                             ICONE_TABLEAU, false),
@@ -157,24 +157,12 @@ public final class NavigationMenu {
                             ICONE_CAMION, false),
                     new Entree("Reçus & carburant", "chauffeur/expenses.fxml", "Frais de route & justificatifs",
                             ICONE_RECU, true),
-                    new Entree("Permis & documents", "chauffeur/profile.fxml", "Dossier administratif",
-                            ICONE_CARTE, false),
-                    new Entree("Incidents & support", "chauffeur/incidents.fxml", "Urgence & assistance routière",
-                            ICONE_ALERTE, true),
-                    new Entree("Notifications", "chauffeur/notifications.fxml", "Centre de messages",
-                            ICONE_CLOCHE, true),
-                    new Entree("Détail de mission", "chauffeur/mission-detail.fxml", "Fiche mission",
-                            ICONE_FACTURE, false),
+                    new Entree("Mon profil", "chauffeur/profile.fxml", "Informations personnelles",
+                            ICONE_UTILISATEUR, false),
                     new Entree("Preuve de livraison", "chauffeur/pod.fxml", "Livraison",
                             ICONE_COLIS, true),
                     new Entree("Inspection du camion", "chauffeur/inspection.fxml", "Sécurité véhicule",
-                            ICONE_CONTROLE, true),
-                    new Entree("Messagerie Dispatching", "chauffeur/chat.fxml", "Communication",
-                            ICONE_MESSAGE, true),
-                    new Entree("Intervention exceptionnelle", "chauffeur/exceptional.fxml", "Impossibilité justifiée",
-                            ICONE_URGENCE, true),
-                    new Entree("Historique des missions", "chauffeur/history.fxml", "Archives",
-                            ICONE_HISTORIQUE, false));
+                            ICONE_CONTROLE, true));
         };
     }
 

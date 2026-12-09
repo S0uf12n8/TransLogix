@@ -26,12 +26,7 @@
                         <Label styleClass="fa, fs-12" text="&#xf04b;" />
                      </graphic>
                   </Button>
-                  <Button mnemonicParsing="false" onAction="#openIncident" styleClass="btn-secondary" text="Signalement">
-                     <graphic>
-                        <Label styleClass="fa, fs-12, c-r600" text="&#xf071;" />
-                     </graphic>
-                  </Button>
-               </children>
+</children>
             </HBox>
          </children>
       </HBox>
@@ -373,26 +368,7 @@
                         </HBox>
                      </graphic>
                   </Button>
-                  <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#openIncident" styleClass="quick-btn, quick-red" GridPane.columnIndex="2">
-                     <graphic>
-                        <HBox alignment="CENTER_LEFT" spacing="12.0">
-                           <children>
-                              <StackPane maxHeight="40.0" maxWidth="40.0" minHeight="40.0" minWidth="40.0" prefHeight="40.0" prefWidth="40.0" styleClass="ib, ib-red">
-                                 <children>
-                                    <Label styleClass="fa, fw-b" text="&#xf0f9;" />
-                                 </children>
-                              </StackPane>
-                              <VBox alignment="CENTER_LEFT">
-                                 <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Signaler Panne / Accident" />
-                                    <Label styleClass="fs-11, c-s500, pt-05" text="Notifier le dispatching urgence" />
-                                 </children>
-                              </VBox>
-                           </children>
-                        </HBox>
-                     </graphic>
-                  </Button>
-                  <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#goInspection" styleClass="quick-btn, quick-orange" GridPane.rowIndex="1">
+<Button maxWidth="Infinity" mnemonicParsing="false" onAction="#goInspection" styleClass="quick-btn, quick-orange" GridPane.rowIndex="1">
                      <graphic>
                         <HBox alignment="CENTER_LEFT" spacing="12.0">
                            <children>
@@ -430,26 +406,7 @@
                         </HBox>
                      </graphic>
                   </Button>
-                  <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#goChat" styleClass="quick-btn, quick-sky" GridPane.columnIndex="2" GridPane.rowIndex="1">
-                     <graphic>
-                        <HBox alignment="CENTER_LEFT" spacing="12.0">
-                           <children>
-                              <StackPane maxHeight="40.0" maxWidth="40.0" minHeight="40.0" minWidth="40.0" prefHeight="40.0" prefWidth="40.0" styleClass="ib, ib-sky">
-                                 <children>
-                                    <Label styleClass="fa, fw-b" text="&#xf086;" />
-                                 </children>
-                              </StackPane>
-                              <VBox alignment="CENTER_LEFT">
-                                 <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Messagerie Dispatching" />
-                                    <Label styleClass="fs-11, c-s500, pt-05" text="Écrire au dispatching" />
-                                 </children>
-                              </VBox>
-                           </children>
-                        </HBox>
-                     </graphic>
-                  </Button>
-               </children>
+</children>
             </GridPane>
          </children>
       </VBox>

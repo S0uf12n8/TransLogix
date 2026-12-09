@@ -1,16 +1,10 @@
 package ma.translogix.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import ma.translogix.dao.EmployeDao;
 import ma.translogix.model.Employe;
@@ -28,14 +22,7 @@ public class EspaceChauffeurService {
     /** The only moves a driver may make: PLANIFIEE -> EN_COURS and EN_COURS -> LIVREE. */
     private static final Set<StatutMission> STATUTS_AUTORISES = Set.of(StatutMission.EN_COURS, StatutMission.LIVREE);
 
-    /**
-     * The history page shows finished missions only: delivered, invoiced or cancelled, in this order.
-     * Planned and running missions are on « Mes missions ».
-     */
-    public static final Set<StatutMission> STATUTS_HISTORIQUE = Collections.unmodifiableSet(
-            EnumSet.of(StatutMission.LIVREE, StatutMission.FACTUREE, StatutMission.ANNULEE));
-
-    /** On the road first, then the next departures, then the history (most recent first). */
+    /** On the road first, then the next departures, then the finished missions (most recent first). */
     private static final Comparator<Mission> ORDRE = Comparator
             .comparingInt((Mission m) -> switch (m.getStatut()) {
                 case EN_COURS -> 0;
@@ -82,40 +69,6 @@ public class EspaceChauffeurService {
             compte.merge(mission.getStatut(), 1L, Long::sum);
         }
         return compte;
-    }
-
-    /**
-     * L'historique : parmi {@code missions} (celles du chauffeur, déjà chargées par la page), les missions
-     * terminées ou annulées ({@link #STATUTS_HISTORIQUE}) qui correspondent à tous les critères non nuls :
-     * texte dans la référence, les villes ou le nom du client, statut exact, date de départ dans la plage.
-     * Aucun accès à la base : la page peut filtrer à chaque frappe.
-     *
-     * @param nomClient nom du client d'une mission (null si inconnu), lu dans le cache de la page
-     */
-    public static List<Mission> rechercherHistorique(List<Mission> missions, String texte, StatutMission statut,
-                                                     LocalDate du, LocalDate au, Function<Mission, String> nomClient) {
-        String filtreTexte = texte == null ? "" : texte.trim().toLowerCase(Locale.ROOT);
-        return missions.stream()
-                .filter(m -> STATUTS_HISTORIQUE.contains(m.getStatut()))
-                .filter(m -> filtreTexte.isEmpty() || contient(m.getReference(), filtreTexte)
-                        || contient(m.getVilleDepart(), filtreTexte)
-                        || contient(m.getVilleArrivee(), filtreTexte)
-                        || contient(nomClient.apply(m), filtreTexte))
-                .filter(m -> statut == null || m.getStatut() == statut)
-                .filter(m -> dansPlage(m.getDateDebut(), du, au))
-                .toList();
-    }
-
-    private static boolean contient(String valeur, String filtreTexte) {
-        return valeur != null && valeur.toLowerCase(Locale.ROOT).contains(filtreTexte);
-    }
-
-    private static boolean dansPlage(LocalDateTime dateMission, LocalDate du, LocalDate au) {
-        if (dateMission == null) {
-            return du == null && au == null;
-        }
-        LocalDate date = dateMission.toLocalDate();
-        return (du == null || !date.isBefore(du)) && (au == null || !date.isAfter(au));
     }
 
     public void demarrer(Long missionId) {

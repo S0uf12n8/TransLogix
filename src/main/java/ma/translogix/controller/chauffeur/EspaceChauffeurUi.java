@@ -30,21 +30,14 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import ma.translogix.controller.chauffeur.Rows.ExpenseRow;
-import ma.translogix.controller.chauffeur.Rows.IncidentRow;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.model.Client;
 import ma.translogix.model.Depense;
-import ma.translogix.model.DocumentConformite;
 import ma.translogix.model.Employe;
-import ma.translogix.model.GraviteIncident;
-import ma.translogix.model.Incident;
 import ma.translogix.model.Mission;
-import ma.translogix.model.StatutConformite;
 import ma.translogix.model.StatutDepense;
-import ma.translogix.model.StatutIncident;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.TypeDepense;
-import ma.translogix.model.TypeIncident;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.DeclarationsChauffeurService;
 import ma.translogix.service.DeclarationsChauffeurService.SyntheseRecus;
@@ -56,7 +49,7 @@ import ma.translogix.util.Navigator;
 import ma.translogix.util.Session;
 
 /**
- * Bridge between the 12 driver FXML sections and the main TransLogix application.
+ * Bridge between the six driver FXML sections and the main TransLogix application.
  * They run inside the main shell only (the standalone "zip" window was removed).
  *
  * The zip version kept every value here as hardcoded demo data. This version keeps the
@@ -74,14 +67,8 @@ public final class EspaceChauffeurUi {
             Map.entry("driver-missions", "chauffeur/missions.fxml"),
             Map.entry("driver-expenses", "chauffeur/expenses.fxml"),
             Map.entry("driver-profile", "chauffeur/profile.fxml"),
-            Map.entry("driver-incidents", "chauffeur/incidents.fxml"),
-            Map.entry("driver-notifications", "chauffeur/notifications.fxml"),
-            Map.entry("driver-mission-detail", "chauffeur/mission-detail.fxml"),
             Map.entry("driver-pod", "chauffeur/pod.fxml"),
-            Map.entry("driver-inspection", "chauffeur/inspection.fxml"),
-            Map.entry("driver-chat", "chauffeur/chat.fxml"),
-            Map.entry("driver-exceptional", "chauffeur/exceptional.fxml"),
-            Map.entry("driver-history", "chauffeur/history.fxml"));
+            Map.entry("driver-inspection", "chauffeur/inspection.fxml"));
 
     public static final String[] STEP_LABELS = {"Ordre accepté", "Chargement terminé", "Départ du site de chargement",
             "Arrivée au site de déchargement", "Déchargement terminé", "Preuve de livraison transmise"};
@@ -105,11 +92,9 @@ public final class EspaceChauffeurUi {
     }
 
     // Shared observable state used by the sections.
-    public final ObservableList<Notification> notifications = FXCollections.observableArrayList();
     public final Map<String, MissionData> missionData = new LinkedHashMap<>();
-    /** Receipts and incidents have no service in the main app yet: they stay session-local. */
+    /** The driver's receipts as the accountant sees them, re-read by chargerDeclarations(). */
     public final ObservableList<ExpenseRow> expenseRows = FXCollections.observableArrayList();
-    public final ObservableList<IncidentRow> incidentRows = FXCollections.observableArrayList();
 
     /** Mission ref currently shown by the detail / POD screens. */
     public String selectedMissionRef;
@@ -121,18 +106,12 @@ public final class EspaceChauffeurUi {
     private Long loadedForUserId;
     private boolean charge;
     private Employe chauffeur;
-    private List<DocumentConformite> documents = List.of();
     private String erreur;
-    private String erreurDocuments;
-    private int notifSeq = 1000;
 
     // Registered page controllers (the shell loads each page once per visit).
     private ExpensesController expenses;
-    private IncidentsController incidents;
     /** KPI row of the receipts page, computed with the receipts read by the last chargerDeclarations(). */
     private SyntheseRecus syntheseRecus = SyntheseRecus.VIDE;
-    private MissionDetailController missionDetail;
-    private ChatController chat;
     private Stage modalStage;
 
     private EspaceChauffeurUi() {
@@ -155,22 +134,10 @@ public final class EspaceChauffeurUi {
         return chauffeur;
     }
 
-    /** Compliance documents of the logged-in driver, read once per reload. */
-    public List<DocumentConformite> documents() {
-        assureCharge();
-        return documents;
-    }
-
     /** French message explaining why the driver data could not be loaded, if any. */
     public String erreur() {
         assureCharge();
         return erreur;
-    }
-
-    /** French message explaining why the compliance documents could not be loaded, if any. */
-    public String erreurDocuments() {
-        assureCharge();
-        return erreurDocuments;
     }
 
     /** Missions of the logged-in driver, straight from the main service. */
@@ -223,19 +190,6 @@ public final class EspaceChauffeurUi {
         }
     }
 
-    private List<DocumentConformite> fetchDocuments() {
-        if (chauffeur == null || chauffeur.getId() == null) {
-            return List.of();
-        }
-        try {
-            return List.copyOf(ma.translogix.AppContext.conformiteService().documentsDe(chauffeur.getId()));
-        } catch (RuntimeException e) {
-            // Shown on the profile screen only: missions may still be perfectly readable.
-            erreurDocuments = MessagesErreur.pourUtilisateur(e);
-            return List.of();
-        }
-    }
-
     public Optional<Mission> mission(String ref) {
         return Optional.ofNullable(missionsByRef.get(ref));
     }
@@ -254,15 +208,13 @@ public final class EspaceChauffeurUi {
         return client(m.getClientId()).map(Client::getNom).orElse("—");
     }
 
-    /** Re-read missions, clients, vehicles and compliance from the main services. */
+    /** Re-read missions, clients, vehicles and receipts from the main services. */
     public void reload() {
         loadedForUserId = currentUserId();
         charge = true;
         erreur = null;
-        erreurDocuments = null;
         chauffeur = fetchChauffeur();
         List<Mission> missions = fetchMissions();
-        documents = fetchDocuments();
         // Clients and vehicles are read once here, then looked up by id: no query per mission (no N+1).
         clientsParId.clear();
         try {
@@ -310,7 +262,6 @@ public final class EspaceChauffeurUi {
         if (selectedMissionRef == null || !missionData.containsKey(selectedMissionRef)) {
             selectedMissionRef = missionData.keySet().stream().findFirst().orElse(null);
         }
-        rebuildNotifications(missions);
         chargerDeclarations();
     }
 
@@ -345,7 +296,6 @@ public final class EspaceChauffeurUi {
             p[0] = progressionInitial(statut);
             d.done = p[0];
         }
-        rebuildNotifications(List.copyOf(missionsByRef.values()));
     }
 
     /** Step progress is a view concern; the real status lives in MissionService. */
@@ -363,33 +313,14 @@ public final class EspaceChauffeurUi {
     // ------------------------------------------------------------------ navigation / UI
 
     public void register(ExpensesController c) { this.expenses = c; }
-    public void register(IncidentsController c) { this.incidents = c; }
-    public void register(MissionDetailController c) { this.missionDetail = c; }
-    public void register(ChatController c) { this.chat = c; }
 
     public ExpensesController expenses() { return expenses; }
-    public IncidentsController incidents() { return incidents; }
 
-    // ------------------------------------------------------------------ incidents and receipts (saved)
-
-    /** Planned or running missions of this driver, for the incident form. */
-    public List<Mission> missionsPourIncident() {
-        return declarations().missionsPourIncident();
-    }
+    // ------------------------------------------------------------------ receipts (saved)
 
     /** Started missions of this driver, for the receipt form. */
     public List<Mission> missionsPourRecu() {
         return declarations().missionsPourRecu();
-    }
-
-    /** Saves the incident through IncidentService (the dispatcher sees it at once), then re-reads the list. */
-    public Incident signalerIncident(Long missionId, TypeIncident type, GraviteIncident gravite, String description,
-                                     String localisation) {
-        Incident incident = declarations().signalerIncident(missionId, type, gravite, description, localisation);
-        chargerDeclarations();
-        addNotification("alert", "Signalement transmis", incident.getReference() + " · " + type.getLibelle()
-                + " · gravité " + gravite.getLibelle() + ". Le dispatching le voit dans ses incidents.", null, null, null);
-        return incident;
     }
 
     /** Saves the receipt through DepenseService (the accountant validates it), then re-reads the list. */
@@ -404,33 +335,20 @@ public final class EspaceChauffeurUi {
         return syntheseRecus;
     }
 
-    /** The driver's incidents and receipts as the dispatcher and the accountant see them (statuses included). */
+    /** The driver's receipts as the accountant sees them (statuses included). */
     private void chargerDeclarations() {
         if (chauffeur == null) {
             syntheseRecus = SyntheseRecus.VIDE;
-            incidentRows.clear();
             expenseRows.clear();
             return;
         }
         try {
-            incidentRows.setAll(declarations().mesIncidents().stream().map(this::ligneIncident).toList());
             List<Depense> recus = declarations().mesRecus();
             syntheseRecus = declarations().synthese(recus); // before setAll: the receipts page refreshes on change
             expenseRows.setAll(recus.stream().map(this::ligneRecu).toList());
         } catch (RuntimeException e) {
             setErreur(e);
         }
-    }
-
-    private IncidentRow ligneIncident(Incident i) {
-        String gravite = switch (i.getGravite()) {
-            case FAIBLE -> "green";
-            case MOYENNE -> "amber";
-            case URGENTE -> "red";
-        };
-        return new IncidentRow(i.getReference(), referenceMission(i.getMissionId()), i.getType().getLibelle(),
-                i.getGravite().getLibelle(), gravite, i.getLocalisation(), i.getDescription(),
-                i.getStatut().getLibelle(), i.getStatut() == StatutIncident.RESOLU ? "green" : "amber");
     }
 
     private ExpenseRow ligneRecu(Depense d) {
@@ -487,7 +405,6 @@ public final class EspaceChauffeurUi {
     }
 
     public void openExpenseModal() { openModal("/ma/translogix/fxml/chauffeur/modals/ExpenseModal.fxml"); }
-    public void openIncidentModal() { openModal("/ma/translogix/fxml/chauffeur/modals/IncidentModal.fxml"); }
 
     private void openModal(String ressource) {
         try {
@@ -515,73 +432,7 @@ public final class EspaceChauffeurUi {
         }
     }
 
-    public void scrollChat() {
-        if (chat != null) {
-            chat.scrollChat();
-        }
-    }
 
-    public void openMissionDetail(String ref) {
-        if (ref == null || !missionData.containsKey(ref)) {
-            toast("Détail non disponible pour cette mission.");
-            return;
-        }
-        selectedMissionRef = ref;
-        if (missionDetail != null) {
-            missionDetail.renderMissionDetail(ref);
-        }
-        navigate("driver-mission-detail");
-    }
-
-    // ------------------------------------------------------------------ notifications
-
-    public void addNotification(String type, String title, String text, String actionLabel, String ref, String tab) {
-        notifications.add(0, new Notification(++notifSeq, type, title, text, "À l'instant", false,
-                actionLabel, ref, tab));
-    }
-
-    /** The shell has no unread badge for the driver menu yet: nothing to update. */
-    public void updateNotifBadges(int unread) {
-        // kept so NotificationsController needs no change
-    }
-
-    private void rebuildNotifications(List<Mission> missions) {
-        List<Notification> serviceNotifs = new ArrayList<>();
-        int serviceSeq = 1; // ids below 1000: session notifications use 1001+ and survive a reload
-        for (Mission m : missions) {
-            String ref = m.getReference();
-            if (m.getStatut() == StatutMission.EN_COURS) {
-                serviceNotifs.add(new Notification(serviceSeq++, "mission", "Mission en cours",
-                        ref + " · " + m.getItineraire() + " · " + clientName(m) + ".", "En cours", false,
-                        "Voir la mission", ref, null));
-            } else if (m.getStatut() == StatutMission.PLANIFIEE) {
-                serviceNotifs.add(new Notification(serviceSeq++, "instruction", "Nouvelle mission assignée",
-                        ref + " · " + m.getItineraire() + ". Consultez la fiche et confirmez la prise en compte.",
-                        "À venir", false, "Voir la mission", ref, null));
-            } else if (m.getStatut() == StatutMission.LIVREE || m.getStatut() == StatutMission.FACTUREE) {
-                serviceNotifs.add(new Notification(serviceSeq++, "mission", "Livraison enregistrée",
-                        ref + " · " + m.getItineraire() + ".", "Terminé", true,
-                        "Voir la mission", ref, null));
-            }
-        }
-        for (DocumentConformite d : documents) {
-            try {
-                StatutConformite statut = ma.translogix.AppContext.conformiteService().statut(d);
-                if (statut == StatutConformite.VALIDE) {
-                    continue;
-                }
-                serviceNotifs.add(new Notification(serviceSeq++, "alert", "Document à renouveler",
-                        (d.getType() == null ? "Document" : d.getType().getLibelle()) + " · " + statut
-                                + (d.getDateExpiration() == null ? "" : " · échéance " + DATE.format(d.getDateExpiration())),
-                        "Conformité", false, "Voir mes documents", null, "driver-profile"));
-            } catch (RuntimeException ignored) {
-                // Document without a usable expiry date: skip only this notification.
-            }
-        }
-        List<Notification> session = notifications.stream().filter(n -> n.id > 1000).toList();
-        notifications.setAll(serviceNotifs);
-        notifications.addAll(0, session);
-    }
 
     // ------------------------------------------------------------------ helpers
 
@@ -622,7 +473,7 @@ public final class EspaceChauffeurUi {
             liste.add("Véhicule affecté : " + nvl(vehicule.getMarque()) + " " + nvl(vehicule.getModele())
                     + " (" + vehicule.getMatricule() + ").");
         }
-        liste.add("Respecter les temps de conduite et de repos, et signaler tout incident au Dispatching.");
+        liste.add("Respecter les temps de conduite et de repos.");
         return liste.toArray(new String[0]);
     }
 

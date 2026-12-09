@@ -28,34 +28,4 @@ public final class Rows {
         }
         public String searchText() { return String.join(" ", ref, mission, type, station, amount, statusLabel); }
     }
-
-    public static class IncidentRow {
-        public final String ref, mission, type, severity, severityCls, location, details, status, statusCls;
-        public IncidentRow(String ref, String mission, String type, String severity, String severityCls, String location,
-                           String details, String status, String statusCls) {
-            this.ref = ref; this.mission = mission; this.type = type; this.severity = severity; this.severityCls = severityCls;
-            this.location = location; this.details = details; this.status = status; this.statusCls = statusCls;
-        }
-    }
-
-    public static class ExceptionalRow {
-        public final String ref, mission, reason, date;
-        public String decisionLabel = "En attente de décision", decisionCls = "amber";
-        public boolean decided = false;
-        public ExceptionalRow(String ref, String mission, String reason, String date) {
-            this.ref = ref; this.mission = mission; this.reason = reason; this.date = date;
-        }
-    }
-
-    public static class HistoryRow {
-        public final String ref, from, to, client, date, proofLabel, proofCls, statusLabel, statusCls, detailsToast;
-        public final boolean opensDetail;
-        public HistoryRow(String ref, String from, String to, String client, String date, String proofLabel, String proofCls,
-                          String statusLabel, String statusCls, boolean opensDetail) {
-            this.ref = ref; this.from = from; this.to = to; this.client = client; this.date = date;
-            this.proofLabel = proofLabel; this.proofCls = proofCls; this.statusLabel = statusLabel; this.statusCls = statusCls;
-            this.opensDetail = opensDetail; this.detailsToast = "Détail archivé non disponible dans la démo.";
-        }
-        public String searchText() { return String.join(" ", ref, from, to, client, date, proofLabel, statusLabel, "Détails"); }
-    }
 }
