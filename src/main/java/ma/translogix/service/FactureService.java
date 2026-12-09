@@ -29,6 +29,7 @@ import ma.translogix.model.ModePaiement;
 import ma.translogix.model.Paiement;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.model.StatutMission;
+import ma.translogix.util.MontantEnLettres;
 import ma.translogix.util.Recherche;
 import ma.translogix.util.ValidationException;
 
@@ -325,6 +326,28 @@ public class FactureService {
                 .sorted(Comparator.comparing(Paiement::getDate, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Paiement::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+    }
+
+    /**
+     * Everything a printed invoice shows. client and mission are null only if they were deleted from the
+     * database after the invoice was issued: the invoice keeps its own number, amounts and trip reference.
+     */
+    public record DocumentFacture(Facture facture, Client client, Mission mission, List<Paiement> paiements,
+                                  String statut, String totalEnLettres) {
+    }
+
+    /** The data of one invoice for printing, with the TTC amount in words. */
+    public DocumentFacture document(Long factureId) {
+        Facture f = trouver(factureId);
+        Client client = f.getClientId() == null ? null : clientDao.findById(f.getClientId()).orElse(null);
+        Mission mission;
+        try {
+            mission = missions.trouver(f.getMissionId());
+        } catch (ValidationException e) {
+            mission = null;
+        }
+        return new DocumentFacture(f, client, mission, paiementsDe(factureId), libelleStatut(f),
+                MontantEnLettres.dirhams(f.getMontantTtc()));
     }
 
     /** Unpaid and past its due date. Computed every time, never stored. */

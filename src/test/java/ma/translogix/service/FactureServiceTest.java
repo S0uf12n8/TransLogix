@@ -213,6 +213,26 @@ class FactureServiceTest {
     }
 
     @Test
+    void documentDImpressionRassembleClientMissionReglementsEtMontantEnLettres() {
+        Facture f = facture("1000");
+        service.enregistrerPaiement(f.getId(), ModePaiement.VIREMENT, "VIR-1", AUJOURDHUI);
+
+        FactureService.DocumentFacture d = service.document(f.getId());
+
+        assertEquals(f.getNumero(), d.facture().getNumero());
+        assertEquals("LogiMaroc SARL", d.client().getNom());
+        assertEquals(f.getMissionId(), d.mission().getId());
+        assertEquals(1, d.paiements().size());
+        assertEquals("Payée", d.statut());
+        assertEquals("mille cent quarante dirhams", d.totalEnLettres()); // 1 000 HT + 14 % = 1 140 TTC
+    }
+
+    @Test
+    void documentDUneFactureInconnueEstRefuse() {
+        assertThrows(ValidationException.class, () -> service.document(999L));
+    }
+
+    @Test
     void paiementPasseLaFactureAPayee() {
         Facture f = facture("1000");
 

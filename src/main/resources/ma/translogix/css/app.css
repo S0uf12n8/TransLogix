@@ -536,6 +536,7 @@
 .action-cle .action-svg       { -fx-fill: #7c3aed; }
 .action-statut .action-svg    { -fx-fill: #f59e0b; }
 .action-imprimer .action-svg  { -fx-fill: #475569; }
+.action-regler .action-svg    { -fx-fill: #059669; }
 .action-supprimer .action-svg { -fx-fill: #ef4444; }
 
 /* =========================== SEARCH FIELD =========================== */
