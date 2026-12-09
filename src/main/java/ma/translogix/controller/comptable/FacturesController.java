@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,18 +32,23 @@ import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.Imprimable;
+import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.model.Client;
 import ma.translogix.model.Facture;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.FactureService;
+import ma.translogix.service.Rapport;
 import ma.translogix.util.Formats;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
 /** "Facturation clients": searchable invoice register; new invoice and payment in dialogs. No rules here. */
-public class FacturesController {
+public class FacturesController implements Imprimable {
 
     /** First option of the status filter: no restriction. */
     private static final String PAGE = "comptable/factures.fxml";
@@ -102,16 +108,19 @@ public class FacturesController {
         colStatut.setCellFactory(col -> ComptableUi.badge(ComptableUi::classeStatut));
         colActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colActions.setCellFactory(col -> new TableCell<>() {
+            private final Button imprimer = new Button("Imprimer");
             private final Button regler = new Button("Régler");
             private final Button annuler = new Button("Annuler");
-            private final HBox boutons = new HBox(6, regler, annuler);
+            private final HBox boutons = new HBox(6, imprimer, regler, annuler);
 
             {
+                imprimer.getStyleClass().add("link-blue");
                 regler.getStyleClass().add("link-orange");
                 annuler.getStyleClass().add("link-red");
-                for (Button b : new Button[] {regler, annuler}) {
-                    b.setMinWidth(Region.USE_PREF_SIZE); // never "Ré..." or "Ann..."
+                for (Button b : new Button[] {imprimer, regler, annuler}) {
+                    b.setMinWidth(Region.USE_PREF_SIZE);
                 }
+                imprimer.setOnAction(e -> imprimerFacture(getItem()));
                 regler.setOnAction(e -> regler(getItem()));
                 annuler.setOnAction(e -> annuler(getItem()));
             }
@@ -120,16 +129,20 @@ public class FacturesController {
             protected void updateItem(Facture f, boolean empty) {
                 super.updateItem(f, empty);
                 setText(null);
-                // Only an unpaid invoice can be paid or cancelled; the Gérant's view is read-only.
-                boolean modifiable = !empty && f != null && f.getStatut() == StatutFacture.EN_ATTENTE
+                boolean affiche = !empty && f != null;
+                // Only an unpaid invoice can be paid or cancelled; the G?rant's view is read-only.
+                boolean modifiable = affiche && f.getStatut() == StatutFacture.EN_ATTENTE
                         && !ComptableUi.lectureSeule();
+                imprimer.setVisible(affiche);
+                imprimer.setManaged(affiche);
                 regler.setVisible(modifiable);
                 regler.setManaged(modifiable);
                 annuler.setVisible(modifiable);
                 annuler.setManaged(modifiable);
-                setGraphic(!empty && modifiable ? boutons : null);
+                setGraphic(affiche ? boutons : null);
             }
         });
+
         table.setRowFactory(tv -> ligneAvecMenu());
 
         filtres = new FilteredList<>(donnees);
@@ -360,5 +373,41 @@ public class FacturesController {
 
     private String client(Facture f) {
         return nomsClients.getOrDefault(f.getClientId(), "—");
+    }
+
+    /**
+     * "Exporter": the invoices shown right now (search, filters and sort applied), as print/PDF or CSV, with the
+     * columns and totals of the admin "Facturation" report. An empty table gives a file with the header only.
+     */
+    @FXML
+    private void exporter() {
+        try {
+            ExportRapport.proposer(documentAImprimer(), table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
+    }
+
+    /** Impression/export de toutes les factures affichées (filtres appliqués). */
+    @Override
+    public ImpressionRapport.Document documentAImprimer() {
+        Rapport rapport = AppContext.rapportService().factures(List.copyOf(table.getItems()));
+        return new ImpressionRapport.Document(rapport,
+                List.of("Factures affichées ? l'écran (recherche, filtres et tri appliqués)."), false);
+    }
+
+    /** Impression d'une seule facture (action par ligne). */
+    private void imprimerFacture(Facture facture) {
+        if (facture == null) {
+            return;
+        }
+        try {
+            Rapport rapport = AppContext.rapportService().factures(List.of(facture));
+            ImpressionRapport.imprimer(new ImpressionRapport.Document(rapport,
+                    List.of("Détail de la facture " + (facture.getNumero() == null ? "-" : facture.getNumero()) + "."),
+                    false), table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
     }
 }

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import ma.translogix.dao.CritereFacture;
 import ma.translogix.dao.memory.InMemoryAuditDao;
 import ma.translogix.dao.memory.InMemoryClientDao;
 import ma.translogix.dao.memory.InMemoryDocumentConformiteDao;
@@ -178,6 +179,54 @@ class RapportServiceTest {
         assertTrue(csv.startsWith(CsvExporter.BOM));
         assertTrue(csv.contains(";14073,98\r\n"), csv); // 12345,60 HT + 14 % TVA
         assertTrue(csv.contains("EFF-1"), csv);
+    }
+
+    // ------------------------------------------------------------------ page exports (comptable)
+
+    @Test
+    void lExportDesFacturesNeGardeQueLesLignesAffichees() {
+        facture(alpha, "1000.00", LocalDate.of(2026, 9, 1)); // due 01/10: overdue
+        facture(beta, "2000.00", AUJOURDHUI);
+        facture(beta, "3000.00", LocalDate.of(2026, 8, 1)); // overdue too
+        List<Facture> enRetard = factures.rechercher(
+                new CritereFacture(null, null, "En retard", null, null, null, null));
+
+        Rapport r = service.factures(enRetard);
+
+        assertEquals(service.generer(TypeRapport.FACTURATION, FiltreRapport.TOUT).entetes(), r.entetes());
+        assertEquals(enRetard.stream().map(Facture::getNumero).toList(), colonne(r, 0)); // page order kept
+        assertEquals(List.of("En retard", "En retard"), colonne(r, 7));
+        assertEquals("2 factures · Total HT 4 000,00 MAD · Total TTC 4 560,00 MAD", r.resume());
+    }
+
+    @Test
+    void unTableauVideDonneUnFichierAvecLaSeuleLigneDEntete() {
+        Rapport factureVide = service.factures(List.of());
+        Rapport encaissementsVide = service.encaissements(List.of());
+
+        assertEquals(CsvExporter.BOM + String.join(";", factureVide.entetes()) + "\r\n",
+                CsvExporter.versTexte(factureVide.entetes(), factureVide.lignes()));
+        assertEquals(CsvExporter.BOM + String.join(";", encaissementsVide.entetes()) + "\r\n",
+                CsvExporter.versTexte(encaissementsVide.entetes(), encaissementsVide.lignes()));
+    }
+
+    @Test
+    void lExportDesEncaissementsReprendLHistoriqueFiltreDeLaTresorerie() {
+        Facture a = facture(alpha, "1000.00", LocalDate.of(2026, 10, 20));
+        factures.enregistrerPaiement(a.getId(), ModePaiement.VIREMENT, "VIR-A", LocalDate.of(2026, 11, 2));
+        Facture b = facture(beta, "2000.00", LocalDate.of(2026, 11, 1));
+        factures.enregistrerPaiement(b.getId(), ModePaiement.CHEQUE, "CHQ-B", LocalDate.of(2026, 11, 15));
+        TresorerieService tresorerie = new TresorerieService(factures,
+                new ClientService(new InMemoryClientDao(), new InMemoryFactureDao()), HORLOGE);
+        List<TresorerieService.Encaissement> cheques = tresorerie.generer(
+                new TresorerieService.CritereTresorerie(null, null, null, ModePaiement.CHEQUE)).encaissements();
+
+        Rapport r = service.encaissements(cheques);
+
+        assertEquals(service.generer(TypeRapport.PAIEMENTS, FiltreRapport.TOUT).entetes(), r.entetes());
+        assertEquals(List.of(List.of("2026-11", "15/11/2026", b.getNumero(), cheques.get(0).client(),
+                ModePaiement.CHEQUE.getLibelle(), "CHQ-B", "2280,00")), r.lignes());
+        assertEquals("1 règlement · Total encaissé 2 280,00 MAD · 1 mois", r.resume());
     }
 
     // ------------------------------------------------------------------ missions

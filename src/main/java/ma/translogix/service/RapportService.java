@@ -19,6 +19,7 @@ import ma.translogix.model.Facture;
 import ma.translogix.model.Mission;
 import ma.translogix.model.ModePaiement;
 import ma.translogix.model.Paiement;
+import ma.translogix.service.TresorerieService.Encaissement;
 import ma.translogix.model.StatutConformite;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.model.StatutMission;
@@ -104,14 +105,22 @@ public class RapportService {
 
     /** Invoices issued in the period. Totals leave out cancelled invoices. */
     private Rapport facturation(FiltreRapport f) {
-        Map<Long, String> nomsClients = parId(clients.lister(), Client::getId, Client::getNom);
-        Map<Long, String> refsMissions = parId(missions.lister(), Mission::getId, Mission::getReference);
         List<Facture> retenues = factures.lister().stream()
                 .filter(x -> f.dansLaPeriode(x.getDateEmission()))
                 .filter(x -> f.pourLeClient(x.getClientId()))
                 .filter(x -> f.avecLeStatut(factures.libelleStatut(x)))
                 .sorted(Comparator.comparing(Facture::getDateEmission).thenComparing(Facture::getNumero))
                 .toList();
+        return factures(retenues);
+    }
+
+    /**
+     * The "Facturation" report of exactly these invoices, in this order: the invoices page exports the rows it
+     * shows (filters and sort applied), with the same columns and totals as the admin report.
+     */
+    public Rapport factures(List<Facture> retenues) {
+        Map<Long, String> nomsClients = parId(clients.lister(), Client::getId, Client::getNom);
+        Map<Long, String> refsMissions = parId(missions.lister(), Mission::getId, Mission::getReference);
         List<List<String>> lignes = retenues.stream().map(x -> List.of(
                 x.getNumero(),
                 Formats.date(x.getDateEmission()),
@@ -154,21 +163,31 @@ public class RapportService {
                 .sorted(Comparator.comparing(Paiement::getDate)
                         .thenComparing(p -> texte(p.getReference())))
                 .toList();
-        List<List<String>> lignes = retenus.stream().map(p -> {
+        return encaissements(retenus.stream().map(p -> {
             Facture facture = facturesParId.get(p.getFactureId());
-            return List.of(
-                    YearMonth.from(p.getDate()).toString(),
-                    Formats.date(p.getDate()),
-                    facture.getNumero(),
-                    nomsClients.getOrDefault(facture.getClientId(), ""),
-                    p.getMode() == null ? "" : p.getMode().getLibelle(),
-                    texte(p.getReference()),
-                    montant(facture.getMontantTtc()));
-        }).toList();
+            return new Encaissement(p.getDate(), facture.getNumero(), facture.getClientId(),
+                    nomsClients.getOrDefault(facture.getClientId(), ""), p.getMode(), p.getReference(),
+                    facture.getMontantTtc());
+        }).toList());
+    }
+
+    /**
+     * The "Règlements clients" report of exactly these payments, in this order: the treasury page exports the
+     * payment history it shows (filters, chart month and sort applied), with the admin report's columns.
+     */
+    public Rapport encaissements(List<Encaissement> retenus) {
+        List<List<String>> lignes = retenus.stream().map(e -> List.of(
+                YearMonth.from(e.date()).toString(),
+                Formats.date(e.date()),
+                texte(e.numeroFacture()),
+                texte(e.client()),
+                e.mode() == null ? "" : e.mode().getLibelle(),
+                texte(e.reference()),
+                montant(e.montantTtc()))).toList();
         BigDecimal total = retenus.stream()
-                .map(p -> facturesParId.get(p.getFactureId()).getMontantTtc())
+                .map(Encaissement::montantTtc)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        long nbMois = retenus.stream().map(p -> YearMonth.from(p.getDate())).distinct().count();
+        long nbMois = retenus.stream().map(e -> YearMonth.from(e.date())).distinct().count();
         String resume = pluriel(retenus.size(), "règlement", "règlements")
                 + " · Total encaissé " + Formats.mad(total)
                 + (nbMois > 0 ? " · " + nbMois + " mois" : "");
