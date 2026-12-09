@@ -10,7 +10,7 @@ Built with **Java 21**, **JavaFX 21** (FXML), **MySQL 8** and **Maven**. Univers
 mission is linked to its invoice.
 
 > **Status (10 Dec 2026):** iteration 3 delivered (tag `v0.3-iteration3`). `main` builds green:
-> 729 tests, 0 failures, 0 skipped (MySQL tests included). A Windows package that needs no Java
+> 779 tests, 0 failures, 0 skipped (MySQL tests included). A Windows package that needs no Java
 > install is attached to each GitHub Release (see [`docs/release.md`](docs/release.md)).
 
 ---
@@ -21,9 +21,9 @@ Each user signs in and sees only the screens for their role.
 
 | Role | Screens |
 |---|---|
-| **Gérant / Admin** | Dashboard with charts, user management (create, edit, deactivate, reset password), audit log, reports with CSV export; can open every module except the driver space |
+| **Gérant / Admin** | Dashboard with charts, user management (details window with last login and RH record, create, edit, deactivate, reset password, CSV export), audit log, reports with CSV export; can open every module except the driver space |
 | **Dispatcher** | Missions (multi-criteria search, right-click menu, status changes, chart, CSV export), planning and assignment with overlap and leave checks, fleet with availability chart, fuel vouchers, incidents reported by drivers |
-| **Comptable** | Dashboard charts, clients, invoices generated from delivered missions (right-click menu, CSV export), payments, expense validation, receivables and late payments, treasury with charts and CSV export, payroll, accounting journal |
+| **Comptable** | Dashboard charts, clients, invoices generated from delivered missions (right-click menu, CSV export, A4 print or PDF with the amount in words), payments, expense validation, receivables and late payments, treasury with charts and CSV export, payroll, accounting journal |
 | **RH** | Dashboard with charts and CSV export, employees (search, filters, right-click menu), compliance documents (licences, medical visits) with expiry status, leave requests with approval |
 | **Chauffeur** | Their own missions only (start / deliver), dashboard chart, mission detail, history with search and CSV export, incidents, expenses, vehicle inspection, proof of delivery, profile |
 
@@ -183,15 +183,13 @@ src/main/resources/
 | Reports and CSV export | ✅ Admin reports, Comptable invoices and treasury, Dispatcher missions, RH dashboard, Chauffeur history |
 | Multi-criteria search | ✅ Admin users, Comptable pages, Dispatcher missions, RH employees (text, job, status), Chauffeur missions and history |
 | Dialogs and right-click menus | ✅ Admin, Comptable, Dispatcher missions, RH employees, Chauffeur |
-| MySQL storage | ✅ 13 tables: users, audit log, employees, compliance documents, leave requests, clients, vehicles, missions, invoices, payments, expenses, fuel vouchers, incidents |
+| MySQL storage | ✅ Every module, 14 tables: users, audit log, employees, compliance documents, leave requests, clients, vehicles, missions, invoices, payments, expenses, fuel vouchers, incidents, payroll |
 | Business rules | ✅ Overlapping vehicle or driver assignments refused (check and save done as one locked step), drivers on approved leave refused, one invoice per delivered mission |
 | DB error handling | ✅ Clear message at start-up and in the sidebar when MySQL is down; SQL errors shown in French |
-| Tests | ✅ 729 tests, 0 failures, 0 skipped (MySQL tests included) |
+| Tests | ✅ 779 tests, 0 failures, 0 skipped (MySQL tests included) |
 
-Known limits:
-
-- **Payroll** is still kept in memory: payslips are lost when the application restarts, even with MySQL.
-- The login lockout counters also live in memory (see Security).
+Known limit: the login lockout counters live in memory, so they restart at zero with the application
+(see Security).
 
 Design documents for this iteration (class diagram, sequence diagram, architecture) are in
 [`docs/iteration3/`](docs/iteration3/).
