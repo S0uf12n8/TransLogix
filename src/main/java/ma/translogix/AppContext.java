@@ -15,6 +15,7 @@ import ma.translogix.dao.EmployeDao;
 import ma.translogix.dao.FactureDao;
 import ma.translogix.dao.IncidentDao;
 import ma.translogix.dao.MissionDao;
+import ma.translogix.dao.PaieDao;
 import ma.translogix.dao.PaiementDao;
 import ma.translogix.dao.UniteDeTravail;
 import ma.translogix.dao.UtilisateurDao;
@@ -30,6 +31,7 @@ import ma.translogix.dao.jdbc.JdbcEmployeDao;
 import ma.translogix.dao.jdbc.JdbcFactureDao;
 import ma.translogix.dao.jdbc.JdbcIncidentDao;
 import ma.translogix.dao.jdbc.JdbcMissionDao;
+import ma.translogix.dao.jdbc.JdbcPaieDao;
 import ma.translogix.dao.jdbc.JdbcPaiementDao;
 import ma.translogix.dao.jdbc.JdbcUniteDeTravail;
 import ma.translogix.dao.jdbc.JdbcUtilisateurDao;
@@ -153,8 +155,10 @@ public final class AppContext {
     private static final DepenseService DEPENSE_SERVICE = new DepenseService(DEPENSE_DAO, AUDIT_SERVICE,
             MISSION_SERVICE, EMPLOYE_SERVICE, Clock.systemDefaultZone(),
             () -> Session.estConnecte() ? Session.utilisateur().getEmail() : "Inconnu");
-    // Payroll: no JDBC DAO / table yet, so in memory (lost on restart) — wired here, not in the controller.
-    private static final PaieService PAIE_SERVICE = new PaieService(new InMemoryPaieDao(), EMPLOYE_SERVICE,
+    // Payroll: table paies, in MySQL when available (records point to employees, so built after them).
+    private static final PaieDao PAIE_DAO = PERSISTANCE.connexion()
+            .<PaieDao>map(JdbcPaieDao::new).orElseGet(InMemoryPaieDao::new);
+    private static final PaieService PAIE_SERVICE = new PaieService(PAIE_DAO, EMPLOYE_SERVICE,
             AUDIT_SERVICE, Clock.systemDefaultZone());
     // Treasury: read-only aggregation over invoices and clients, no DAO of its own.
     private static final TresorerieService TRESORERIE_SERVICE =

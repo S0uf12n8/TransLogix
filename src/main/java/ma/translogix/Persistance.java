@@ -50,8 +50,9 @@ public final class Persistance {
         /** What is (not) saved, in French, for the sidebar tooltip. */
         public String detail() {
             return switch (mode) {
-                case MYSQL -> "Enregistrés dans MySQL : " + String.join(", ", MODULES_EN_BASE) + ". Restent en "
-                        + "mémoire (perdus au redémarrage) : " + String.join(", ", MODULES_EN_MEMOIRE) + ".";
+                case MYSQL -> "Enregistrés dans MySQL : " + String.join(", ", MODULES_EN_BASE) + "."
+                        + (MODULES_EN_MEMOIRE.isEmpty() ? "" : " Restent en mémoire (perdus au redémarrage) : "
+                                + String.join(", ", MODULES_EN_MEMOIRE) + ".");
                 case MEMOIRE -> "DB_URL n'est pas défini : toutes les données sont en mémoire et repartent des "
                         + "données de démonstration au prochain démarrage.";
                 case MEMOIRE_SECOURS -> probleme + " L'application fonctionne en mode démonstration : les "
@@ -63,10 +64,10 @@ public final class Persistance {
     /** What AppContext keeps in MySQL today (JDBC DAO when the database is available). */
     static final List<String> MODULES_EN_BASE = List.of("comptes utilisateurs", "journal d'audit", "personnel",
             "documents de conformité", "congés", "clients", "factures", "paiements clients", "véhicules", "missions",
-            "bons de carburant", "incidents", "dépenses");
+            "bons de carburant", "incidents", "dépenses", "bulletins de paie");
 
     /** What AppContext still keeps in memory only; move it to MODULES_EN_BASE when its JDBC DAO is wired. */
-    static final List<String> MODULES_EN_MEMOIRE = List.of("bulletins de paie");
+    static final List<String> MODULES_EN_MEMOIRE = List.of();
 
     private static Etat etat;
 

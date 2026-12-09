@@ -1,4 +1,4 @@
--- TransLogix: MySQL 8 schema. Every table of the application is defined here (13 tables).
+-- TransLogix: MySQL 8 schema. Every table of the application is defined here (14 tables).
 -- A module that moves to MySQL only wires its JDBC DAO in AppContext: it does not add tables.
 -- Idempotent: every statement can be replayed (CREATE TABLE IF NOT EXISTS, indexes declared inline).
 -- Order: a table always comes after the tables it references; tests empty them in the reverse order.
@@ -275,4 +275,35 @@ CREATE TABLE IF NOT EXISTS incidents (
     -- findByMission and the list sorted by date.
     INDEX idx_incidents_mission_id (mission_id),
     INDEX idx_incidents_date_signalement (date_signalement)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Comptable: employee payroll records (one per employee and month), written by PaieService. Append-only:
+-- a record is created EN_ATTENTE, then VALIDEE, then PAYEE; it is never deleted. net is computed by the
+-- service (base + primes - deductions), never typed by the user. Columns match JdbcPaieDao.
+CREATE TABLE IF NOT EXISTS paies (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    numero         VARCHAR(30)   NOT NULL,
+    employe_id     BIGINT        NOT NULL,
+    periode        CHAR(7)       NOT NULL,
+    salaire_base   DECIMAL(12,2) NOT NULL,
+    primes         DECIMAL(12,2) NOT NULL DEFAULT 0,
+    deductions     DECIMAL(12,2) NOT NULL DEFAULT 0,
+    net            DECIMAL(12,2) NOT NULL,
+    date_paiement  DATE          NULL,
+    mode_paiement  VARCHAR(15)   NULL,
+    reference      VARCHAR(60)   NULL,
+    statut         VARCHAR(15)   NOT NULL DEFAULT 'EN_ATTENTE',
+    CONSTRAINT pk_paies PRIMARY KEY (id),
+    CONSTRAINT uk_paies_numero UNIQUE (numero),
+    -- One record per employee and month (PaieService checks it first, the key is the last guard).
+    CONSTRAINT uk_paies_employe_periode UNIQUE (employe_id, periode),
+    -- A payment reference is used once; NULL (not paid yet) is allowed many times.
+    CONSTRAINT uk_paies_reference UNIQUE (reference),
+    CONSTRAINT ck_paies_periode CHECK (periode REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    CONSTRAINT ck_paies_statut CHECK (statut IN ('EN_ATTENTE', 'VALIDEE', 'PAYEE')),
+    CONSTRAINT ck_paies_mode_paiement CHECK (mode_paiement IS NULL OR mode_paiement IN ('VIREMENT', 'CHEQUE', 'ESPECES')),
+    CONSTRAINT ck_paies_montants CHECK (salaire_base > 0 AND primes >= 0 AND deductions >= 0 AND net > 0),
+    CONSTRAINT fk_paies_employe_id FOREIGN KEY (employe_id) REFERENCES employes (id),
+    INDEX idx_paies_periode (periode),
+    INDEX idx_paies_statut (statut)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;

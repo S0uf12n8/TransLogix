@@ -69,15 +69,16 @@ class PersistanceTest {
         assertEquals("Base MySQL connectée", etat.libelle());
         assertTrue(etat.detail().contains("comptes utilisateurs, journal d'audit"), etat.detail());
         assertTrue(etat.detail().contains("factures, paiements clients, véhicules, missions"), etat.detail());
-        assertTrue(etat.detail().contains("Restent en mémoire (perdus au redémarrage) : bulletins de paie."),
-                "ne pas laisser croire que tout est enregistré : " + etat.detail());
+        assertTrue(etat.detail().contains("dépenses, bulletins de paie."), etat.detail());
+        assertFalse(etat.detail().contains("Restent en mémoire"),
+                "plus aucun module en mémoire seule : " + etat.detail());
     }
 
     /**
      * The tooltip must follow AppContext: a DAO built with {@code new InMemoryXxxDao()} (not an
-     * {@code InMemoryXxxDao::new} fallback after {@code orElseGet}) is memory-only, and today that is payroll
-     * alone. Wiring the payroll JDBC DAO (or unwiring another one) fails this test until MODULES_EN_BASE /
-     * MODULES_EN_MEMOIRE are updated.
+     * {@code InMemoryXxxDao::new} fallback after {@code orElseGet}) is memory-only, and since payroll moved
+     * to MySQL there is none. Unwiring a JDBC DAO fails this test until MODULES_EN_BASE / MODULES_EN_MEMOIRE
+     * are updated.
      */
     @Test
     void lInfoBulleSuitCeQueAppContextGardeEnMemoire() throws IOException {
@@ -88,8 +89,8 @@ class PersistanceTest {
             enMemoire.add(m.group(1));
         }
 
-        assertEquals(Set.of("Paie"), enMemoire, "DAO mémoire sans repli JDBC dans AppContext");
-        assertEquals(List.of("bulletins de paie"), Persistance.MODULES_EN_MEMOIRE);
+        assertEquals(Set.of(), enMemoire, "DAO mémoire sans repli JDBC dans AppContext");
+        assertEquals(List.of(), Persistance.MODULES_EN_MEMOIRE);
     }
 
     @Test
