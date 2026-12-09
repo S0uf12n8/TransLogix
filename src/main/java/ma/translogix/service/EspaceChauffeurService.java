@@ -1,11 +1,8 @@
 package ma.translogix.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -72,33 +69,6 @@ public class EspaceChauffeurService {
             compte.merge(mission.getStatut(), 1L, Long::sum);
         }
         return compte;
-    }
-
-    /**
-     * Les missions du chauffeur connecté qui correspondent à tous les critères non nuls :
-     * texte dans la référence ou les villes, statut exact, et date de départ dans la plage.
-     */
-    public List<Mission> rechercherHistorique(String texte, StatutMission statut, LocalDate du, LocalDate au) {
-        String filtreTexte = texte == null ? "" : texte.trim().toLowerCase(Locale.ROOT);
-        return mesMissions().stream()
-                .filter(m -> filtreTexte.isEmpty() || contient(m.getReference(), filtreTexte)
-                        || contient(m.getVilleDepart(), filtreTexte)
-                        || contient(m.getVilleArrivee(), filtreTexte))
-                .filter(m -> statut == null || m.getStatut() == statut)
-                .filter(m -> dansPlage(m.getDateDebut(), du, au))
-                .toList();
-    }
-
-    private static boolean contient(String valeur, String filtreTexte) {
-        return valeur != null && valeur.toLowerCase(Locale.ROOT).contains(filtreTexte);
-    }
-
-    private static boolean dansPlage(LocalDateTime dateMission, LocalDate du, LocalDate au) {
-        if (dateMission == null) {
-            return du == null && au == null;
-        }
-        LocalDate date = dateMission.toLocalDate();
-        return (du == null || !date.isBefore(du)) && (au == null || !date.isAfter(au));
     }
 
     public void demarrer(Long missionId) {

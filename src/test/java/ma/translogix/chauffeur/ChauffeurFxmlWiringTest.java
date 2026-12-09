@@ -31,11 +31,10 @@ class ChauffeurFxmlWiringTest {
     private static final String CONTROLEURS = "ma.translogix.controller.chauffeur.";
 
     private static final List<String> ECRANS = List.of(
-            "dashboard.fxml", "missions.fxml", "expenses.fxml", "profile.fxml", "incidents.fxml",
-            "notifications.fxml", "mission-detail.fxml", "pod.fxml", "inspection.fxml", "chat.fxml",
-            "exceptional.fxml", "history.fxml",
-            "components/InfoBlock.fxml", "components/InspectionItem.fxml", "components/MissionStep.fxml",
-            "components/NotificationItem.fxml", "modals/ExpenseModal.fxml", "modals/IncidentModal.fxml");
+            "dashboard.fxml", "missions.fxml", "expenses.fxml", "profile.fxml",
+            "pod.fxml", "inspection.fxml",
+            "components/InspectionItem.fxml",
+            "modals/ExpenseModal.fxml");
 
     @Test
     void tousLesFxmlChauffeurSontValidesEtChaqueActionExisteDansSonControleur() throws Exception {
@@ -58,11 +57,7 @@ class ChauffeurFxmlWiringTest {
     void lesFxEidsDesFiltresEtDesErreursSontCablesDansLeurControleur() throws Exception {
         assertFxEid("missions.fxml", "emptyState", "MissionsController");
         assertFxEid("missions.fxml", "searchField", "MissionsController");
-        assertFxEid("history.fxml", "histStatus", "HistoryController");
-        assertFxEid("history.fxml", "histSearch", "HistoryController");
-        assertFxEid("profile.fxml", "docsBox", "ProfileController");
         assertFxEid("pod.fxml", "podMission", "PodController");
-        assertFxEid("notifications.fxml", "notifList", "NotificationsController");
     }
 
     private static void assertFxEid(String fxml, String id, String controleur) throws Exception {

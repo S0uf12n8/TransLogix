@@ -84,12 +84,10 @@ public class InspectionController {
                 return;
             }
         }
-        if (!anomalies.isEmpty()) {
+                if (!anomalies.isEmpty()) {
             setInspStatus("red", anomalies.size() + " anomalie(s) · " + Ui.nowTime());
-            ctx.addNotification("alert", "Inspection : anomalies signalées",
-                    prefix + anomalies.stream().map(InspectionItemController::getLabel).collect(Collectors.joining(", "))
-                            + ". Le Dispatching est informé (simulation).", null, null, null);
-            ctx.toast("Inspection enregistrée" + suffix + " avec anomalies : Dispatching informé (démo).");
+            ctx.toast("Inspection enregistrée" + suffix + " avec anomalies : "
+                    + anomalies.stream().map(InspectionItemController::getLabel).collect(Collectors.joining(", ")) + ".");
         } else {
             setInspStatus("green", "Conforme · " + Ui.nowTime());
             ctx.toast("Inspection validée" + suffix + " : camion conforme.");

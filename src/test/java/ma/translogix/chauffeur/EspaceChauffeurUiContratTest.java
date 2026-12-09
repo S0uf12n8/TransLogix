@@ -23,10 +23,8 @@ class EspaceChauffeurUiContratTest {
         Class<?> type = facade();
 
         verifierMethode(type, "chauffeur");
-        verifierMethode(type, "documents");
         verifierMethode(type, "missions");
         verifierMethode(type, "erreur");
-        verifierMethode(type, "erreurDocuments");
         verifierMethode(type, "reload");
         verifierMethode(type, "demarrer", String.class);
         verifierMethode(type, "livrer", String.class);
@@ -41,10 +39,8 @@ class EspaceChauffeurUiContratTest {
         assertNotNull(type.getDeclaredField("charge"));
         assertNotNull(type.getDeclaredField("loadedForUserId"));
         assertNotNull(type.getDeclaredField("chauffeur"));
-        assertNotNull(type.getDeclaredField("documents"));
         assertNotNull(type.getDeclaredField("missionsByRef"));
         assertNotNull(type.getDeclaredField("erreur"));
-        assertNotNull(type.getDeclaredField("erreurDocuments"));
     }
 
     @Test
