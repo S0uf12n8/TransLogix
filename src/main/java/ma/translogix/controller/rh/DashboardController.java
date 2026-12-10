@@ -24,6 +24,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.ExportRapport;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
@@ -54,18 +55,20 @@ public class DashboardController implements Imprimable {
     @FXML private StackPane kpiAlertes;
     @FXML private StackPane kpiConges;
     @FXML private Label valeurEffectif;
+    @FXML private Label uniteEffectif;
     @FXML private Label piedEffectif;
     @FXML private Label valeurChauffeurs;
     @FXML private Label totalChauffeurs;
     @FXML private ProgressBar progressionChauffeurs;
     @FXML private Label piedChauffeurs;
     @FXML private Label valeurAlertes;
+    @FXML private Label uniteAlertes;
     @FXML private Label piedAlertes;
     @FXML private Label valeurConges;
+    @FXML private Label uniteConges;
     @FXML private Label piedConges;
     @FXML private TableView<Employe> tableChauffeurs;
     @FXML private TableColumn<Employe, Employe> colEmploye;
-    @FXML private TableColumn<Employe, String> colPoste;
     @FXML private TableColumn<Employe, Employe> colPermis;
     @FXML private TableColumn<Employe, String> colVisite;
     @FXML private TableColumn<Employe, String> colStatut;
@@ -89,9 +92,8 @@ public class DashboardController implements Imprimable {
         salutation.setText(Session.estConnecte() ? "Bienvenue, " + Session.utilisateur().getNomComplet() : "Bienvenue");
 
         colEmploye.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
-        colEmploye.setCellFactory(col -> RhUi.doubleLigne(Employe::getNomComplet, Employe::getMatricule));
-        colPoste.setCellValueFactory(c -> new SimpleStringProperty(poste(c.getValue())));
-        colPoste.setCellFactory(col -> RhUi.texte("cell-normal"));
+        colEmploye.setCellFactory(col -> RhUi.doubleLigne(Employe::getNomComplet,
+                e -> poste(e) + " · " + e.getMatricule()));
         colPermis.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colPermis.setCellFactory(col -> RhUi.doubleLigne(this::numeroPermis, this::echeancesPermisFimc));
         colVisite.setCellValueFactory(c -> new SimpleStringProperty(visite(c.getValue())));
@@ -154,6 +156,7 @@ public class DashboardController implements Imprimable {
     private void rafraichir() {
         EmployeService.Effectifs e = employes.effectifs();
         valeurEffectif.setText(String.valueOf(e.actifs()));
+        uniteEffectif.setText(e.actifs() > 1 ? "salariés" : "salarié");
         int recrues = e.recrutementsDuMois();
         piedEffectif.setText(recrues == 0 ? "Aucun recrutement ce mois"
                 : "+" + recrues + (recrues > 1 ? " recrutements" : " recrutement") + " ce mois");
@@ -168,11 +171,13 @@ public class DashboardController implements Imprimable {
 
         List<DocumentConformite> alertes = conformite.alertes();
         valeurAlertes.setText(String.valueOf(alertes.size()));
+        uniteAlertes.setText(alertes.size() > 1 ? "dossiers" : "dossier");
         piedAlertes.setText(alertes.isEmpty() ? "Aucune échéance sous 30 jours" : detailAlertes(alertes));
         piedAlertes.getStyleClass().setAll("label", alertes.isEmpty() ? "foot-green" : "foot-red");
 
         int demandesAttente = conges.aValider();
         valeurConges.setText(String.valueOf(demandesAttente));
+        uniteConges.setText(demandesAttente > 1 ? "demandes" : "demande");
         piedConges.setText(demandesAttente == 0 ? "Aucune demande à traiter"
                 : demandesAttente + (demandesAttente > 1 ? " demandes à traiter" : " demande à traiter"));
         piedConges.getStyleClass().setAll("label", demandesAttente == 0 ? "foot-green" : "foot-amber");
@@ -227,6 +232,8 @@ public class DashboardController implements Imprimable {
             String detail = part.libelle() + " : " + part.nombre()
                     + (part.nombre() > 1 ? " documents" : " document");
             GraphiqueInteractif.selectionnable(barre.nodeProperty(), detail, part.libelle(), selectionConformite);
+            // Same colour as the compliance badge: expired red, to renew amber, valid green.
+            CouleursGraphique.colorer(barre.nodeProperty(), CouleursGraphique.Ton.deBadge(RhUi.classeBadge(part.libelle())));
         }
         totalConformite.setText("Total : " + totalDocuments);
     }

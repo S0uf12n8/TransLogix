@@ -19,7 +19,7 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="SUIVI DU TEMPS DE TRAVAIL" styleClass="eyebrow"/>
-            <Label text="Cong&#233;s &amp; Absences" styleClass="section-heading"/>
+            <Label text="Cong&#233;s et absences" styleClass="section-heading"/>
             <Label text="Validation des demandes de cong&#233; pay&#233;, cong&#233;s maladie et absences." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
@@ -39,7 +39,7 @@
         <VBox styleClass="panel" GridPane.columnIndex="0">
             <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
                 <VBox spacing="3">
-                    <Label text="Demandes R&#233;centes" styleClass="panel-title"/>
+                    <Label text="Demandes r&#233;centes" styleClass="panel-title"/>
                     <Label text="Validation des d&#233;parts en cong&#233; enregistr&#233;s par le service RH." styleClass="panel-sub"/>
                 </VBox>
             </HBox>
