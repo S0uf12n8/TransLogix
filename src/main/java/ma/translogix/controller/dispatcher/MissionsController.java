@@ -115,7 +115,7 @@ public class MissionsController implements Imprimable {
         colEta.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colEta.setCellFactory(col -> DispatcherUi.doubleLigne(
                 l -> DispatcherUi.momentRelatif(l.mission().getDateFin(), LocalDate.now()),
-                l -> "Départ " + DispatcherUi.momentRelatif(l.mission().getDateDebut(), LocalDate.now())));
+                l -> "Départ " + DispatcherUi.momentDansPhrase(l.mission().getDateDebut(), LocalDate.now())));
         colStatut.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colStatut.setCellFactory(col -> DispatcherUi.badge(l -> l.mission().getStatut().getLibelle(),
                 l -> DispatcherUi.classeStatut(l.mission().getStatut())));
@@ -362,7 +362,7 @@ public class MissionsController implements Imprimable {
         valeurPlanifiees.setText(String.valueOf(planifiees.size()));
         piedPlanifiees.setText(planifiees.stream().map(Mission::getDateDebut).filter(Objects::nonNull)
                 .min(Comparator.naturalOrder())
-                .map(debut -> "Prochain : " + DispatcherUi.momentRelatif(debut, LocalDate.now()))
+                .map(debut -> "Prochain : " + DispatcherUi.momentDansPhrase(debut, LocalDate.now()))
                 .orElse("Aucune mission planifiée"));
 
         List<Incident> ouverts = incidentsCharges.stream().filter(i -> i.getStatut() == StatutIncident.OUVERT).toList();

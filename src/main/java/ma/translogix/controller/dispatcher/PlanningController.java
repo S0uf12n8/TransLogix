@@ -152,11 +152,11 @@ public class PlanningController {
                 .toList()));
     }
 
-    /** Second line of the mission cell: "Arrivée Aujourd'hui 18:30" / "Départ Demain 09:00". */
+    /** Second line of the mission cell: "Arrivée aujourd'hui 18:30" / "Départ demain 09:00". */
     private static String horaire(Ligne l) {
         return l.mission().map(m -> m.getStatut() == StatutMission.EN_COURS
-                        ? "Arrivée " + DispatcherUi.momentRelatif(m.getDateFin(), LocalDate.now())
-                        : "Départ " + DispatcherUi.momentRelatif(m.getDateDebut(), LocalDate.now()))
+                        ? "Arrivée " + DispatcherUi.momentDansPhrase(m.getDateFin(), LocalDate.now())
+                        : "Départ " + DispatcherUi.momentDansPhrase(m.getDateDebut(), LocalDate.now()))
                 .orElse("Libre");
     }
 

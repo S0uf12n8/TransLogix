@@ -216,6 +216,13 @@ final class DispatcherUi {
         return prefixe + " " + heure(moment);
     }
 
+    /** The same moment inside a sentence: "Départ aujourd'hui 21:00", "Prochain : demain 09:00". */
+    static String momentDansPhrase(LocalDateTime moment, LocalDate aujourdhui) {
+        String texte = momentRelatif(moment, aujourdhui);
+        return Character.isLetter(texte.charAt(0))
+                ? Character.toLowerCase(texte.charAt(0)) + texte.substring(1) : texte;
+    }
+
     /** Planned blue, in progress amber, delivered green, invoiced purple: the same colours in every role. */
     static String classeStatut(StatutMission statut) {
         return CouleursGraphique.mission(statut).badge();

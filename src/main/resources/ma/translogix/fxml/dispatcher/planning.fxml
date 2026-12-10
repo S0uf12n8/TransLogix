@@ -48,9 +48,9 @@
             </placeholder>
             <columns>
                 <!-- Minimum widths add up to 905 px: the whole table fits a 1280 px wide window. -->
-                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="150" minWidth="145" sortable="false"/>
+                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="160" minWidth="155" sortable="false"/>
                 <TableColumn fx:id="colCamion" text="CAMION ASSIGN&#201;" prefWidth="125" minWidth="120" sortable="false"/>
-                <TableColumn fx:id="colMission" text="MISSION ACTUELLE / PROCHAINE" prefWidth="180" minWidth="165" sortable="false"/>
+                <TableColumn fx:id="colMission" text="MISSION" prefWidth="170" minWidth="160" sortable="false"/>
                 <TableColumn fx:id="colPermis" text="PERMIS / VALIDIT&#201;" prefWidth="150" minWidth="145" sortable="false"/>
                 <TableColumn fx:id="colHeures" text="CONDUITE (AUJ.)" prefWidth="115" minWidth="110" sortable="false"/>
                 <TableColumn fx:id="colDisponibilite" text="DISPONIBILIT&#201;" prefWidth="100" minWidth="100" sortable="false"/>
