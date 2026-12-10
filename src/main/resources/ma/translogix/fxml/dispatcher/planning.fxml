@@ -19,11 +19,11 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="RESSOURCES &amp; DISPONIBILIT&#201;" styleClass="eyebrow"/>
-            <Label text="Planning &amp; Affectation Chauffeurs" styleClass="section-heading"/>
+            <Label text="Planning et affectation des chauffeurs" styleClass="section-heading"/>
             <Label text="Attribuez les conducteurs aux tracteurs et v&#233;rifiez le temps de conduite." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="boutonAssigner" text="Assigner Chauffeur / Camion" onAction="#assigner" styleClass="btn-primary">
+        <Button fx:id="boutonAssigner" text="Assigner chauffeur / camion" onAction="#assigner" styleClass="btn-primary">
             <graphic>
                 <SVGPath content="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" styleClass="btn-icon-white"/>
             </graphic>
@@ -33,7 +33,7 @@
     <VBox styleClass="panel">
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
-                <Label text="Conducteurs &amp; Temps de Volant" styleClass="panel-title"/>
+                <Label text="Conducteurs et temps de volant" styleClass="panel-title"/>
                 <Label text="Respect du temps de repos r&#232;glementaire" styleClass="panel-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
@@ -47,13 +47,14 @@
                 <Label text="Aucun chauffeur actif." styleClass="empty-placeholder"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="160" minWidth="145" sortable="false"/>
-                <TableColumn fx:id="colCamion" text="CAMION ASSIGN&#201;" prefWidth="130" minWidth="120" sortable="false"/>
-                <TableColumn fx:id="colMission" text="MISSION ACTUELLE / PROCHAINE" prefWidth="200" minWidth="185" sortable="false"/>
-                <TableColumn fx:id="colPermis" text="PERMIS / VALIDIT&#201;" prefWidth="145" minWidth="135" sortable="false"/>
-                <TableColumn fx:id="colHeures" text="HEURES CONDUITE (AUJ.)" prefWidth="160" minWidth="155" sortable="false"/>
-                <TableColumn fx:id="colDisponibilite" text="DISPONIBILIT&#201;" prefWidth="110" minWidth="105" sortable="false"/>
-                <TableColumn fx:id="colAction" text="ACTION" prefWidth="110" minWidth="105" sortable="false"/>
+                <!-- Minimum widths add up to 905 px: the whole table fits a 1280 px wide window. -->
+                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="160" minWidth="155" sortable="false"/>
+                <TableColumn fx:id="colCamion" text="CAMION ASSIGN&#201;" prefWidth="125" minWidth="120" sortable="false"/>
+                <TableColumn fx:id="colMission" text="MISSION" prefWidth="170" minWidth="160" sortable="false"/>
+                <TableColumn fx:id="colPermis" text="PERMIS / VALIDIT&#201;" prefWidth="150" minWidth="145" sortable="false"/>
+                <TableColumn fx:id="colHeures" text="CONDUITE (AUJ.)" prefWidth="115" minWidth="110" sortable="false"/>
+                <TableColumn fx:id="colDisponibilite" text="DISPONIBILIT&#201;" prefWidth="100" minWidth="100" sortable="false"/>
+                <TableColumn fx:id="colAction" text="ACTION" prefWidth="120" minWidth="120" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

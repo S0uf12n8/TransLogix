@@ -33,7 +33,6 @@
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Voir les factures" onAction="#voirFactures" styleClass="btn-secondary" minWidth="-Infinity"/>
-        <Button text="Bilan complet" onAction="#afficherBilan" styleClass="btn-secondary" minWidth="-Infinity"/>
         <Button text="Exporter" onAction="#exporter" styleClass="btn-secondary" minWidth="-Infinity"/>
     </HBox>
 

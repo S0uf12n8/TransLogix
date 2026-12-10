@@ -3,8 +3,6 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -19,22 +17,18 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="GESTION DES AL&#201;AS" styleClass="eyebrow"/>
-            <Label text="Incidents &amp; Retards de Route" styleClass="section-heading"/>
+            <Label text="Incidents et retards de route" styleClass="section-heading"/>
             <Label text="Signalez et g&#233;rez les pannes, accidents ou blocages." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="boutonDeclarer" text="D&#233;clarer Incident" onAction="#declarer" styleClass="btn-danger"/>
+        <Button fx:id="boutonDeclarer" text="D&#233;clarer un incident" onAction="#declarer" styleClass="btn-danger"/>
     </HBox>
 
-    <GridPane hgap="20">
-        <columnConstraints>
-            <ColumnConstraints percentWidth="50"/>
-            <ColumnConstraints percentWidth="50"/>
-        </columnConstraints>
-
-        <VBox styleClass="card" spacing="14" GridPane.columnIndex="0">
+    <!-- One card under the other: the incident table needs the whole width for its seven columns. -->
+    <VBox spacing="20">
+        <VBox styleClass="card" spacing="14">
             <HBox alignment="CENTER_LEFT">
-                <Label text="Incidents En Cours" styleClass="panel-title"/>
+                <Label text="Incidents en cours" styleClass="panel-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="nombreOuverts" text="0 ouvert" styleClass="badge-red"/>
             </HBox>
@@ -56,20 +50,20 @@
                 </columns>
             </TableView>
             <HBox spacing="14">
-                <Button text="Appeler Assistance" onAction="#pasEncoreLivre" styleClass="link-red"/>
+                <Button text="Appeler l'assistance" onAction="#pasEncoreLivre" styleClass="link-red"/>
                 <Button text="R&#233;soudre" onAction="#pasEncoreLivre" styleClass="link-green"/>
-                <Button text="Pr&#233;venir Client" onAction="#pasEncoreLivre" styleClass="link-orange"/>
+                <Button text="Pr&#233;venir le client" onAction="#pasEncoreLivre" styleClass="link-orange"/>
             </HBox>
         </VBox>
 
-        <VBox styleClass="card" spacing="12" GridPane.columnIndex="1">
-            <Label text="Proc&#233;dure d'Urgence Dispatch" styleClass="panel-title"/>
-            <Label text="&#8226; Panne m&#233;canique : Contacter l'assistance 24/7 au 0800-XX-XX-XX et enregistrer la g&#233;olocalisation exacte."
+        <VBox styleClass="card" spacing="12">
+            <Label text="Proc&#233;dure d'urgence" styleClass="panel-title"/>
+            <Label text="&#8226; Panne m&#233;canique : contacter l'assistance 24/7 de l'assureur et noter la position exacte du camion."
                    wrapText="true" styleClass="incident-text"/>
-            <Label text="&#8226; Accident de circulation : S'assurer de la s&#233;curit&#233; du chauffeur, demander un constat amiable ou rapport de gendarmerie."
+            <Label text="&#8226; Accident de circulation : s'assurer de la s&#233;curit&#233; du chauffeur, demander un constat amiable ou rapport de gendarmerie."
                    wrapText="true" styleClass="incident-text"/>
-            <Label text="&#8226; Rupture de cha&#238;ne du froid : Contacter imm&#233;diatement le client et consigner la temp&#233;rature enregistr&#233;e."
+            <Label text="&#8226; Rupture de cha&#238;ne du froid : contacter imm&#233;diatement le client et consigner la temp&#233;rature enregistr&#233;e."
                    wrapText="true" styleClass="incident-text"/>
         </VBox>
-    </GridPane>
+    </VBox>
 </VBox>

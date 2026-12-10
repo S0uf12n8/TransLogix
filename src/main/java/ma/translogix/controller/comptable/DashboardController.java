@@ -30,11 +30,13 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.SVGPath;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.model.Facture;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
+import ma.translogix.service.DepenseService;
 import ma.translogix.service.FactureService;
 import ma.translogix.util.Formats;
 import ma.translogix.util.Navigator;
@@ -67,6 +69,8 @@ public class DashboardController {
     @FXML private Label piedEncaissements;
     @FXML private Label valeurCreances;
     @FXML private Label piedCreances;
+    @FXML private Label valeurDepenses;
+    @FXML private Label piedDepenses;
     @FXML private TableView<Facture> tableFactures;
     @FXML private TableColumn<Facture, String> colNumero;
     @FXML private TableColumn<Facture, String> colClient;
@@ -85,6 +89,7 @@ public class DashboardController {
 
     private final FactureService factures = AppContext.factureService();
     private final ClientService clients = AppContext.clientService();
+    private final DepenseService depenses = AppContext.depenseService();
     private final Map<Long, String> nomsClients = new HashMap<>();
 
     @FXML
@@ -170,17 +175,23 @@ public class DashboardController {
         clients.lister().forEach(c -> nomsClients.put(c.getId(), c.getNom()));
 
         FactureService.Synthese s = factures.synthese();
-        valeurChiffre.setText(Formats.montant(s.chiffreAffairesMoisHT()));
+        valeurChiffre.setText(Formats.entier(s.chiffreAffairesMoisHT()));
         piedChiffre.setText(s.facturesDuMois() + (s.facturesDuMois() > 1 ? " factures émises" : " facture émise")
                 + " ce mois");
-        valeurEncaissements.setText(Formats.montant(s.encaissementsMois()));
+        valeurEncaissements.setText(Formats.entier(s.encaissementsMois()));
         piedEncaissements.setText(pourcentage(s.encaissementsMois(), s.factureMoisTtc()) + " du facturé TTC du mois");
-        valeurCreances.setText(Formats.montant(s.creancesEnRetard()));
+        valeurCreances.setText(Formats.entier(s.creancesEnRetard()));
         piedCreances.setText("● " + s.facturesEnRetard()
                 + (s.facturesEnRetard() > 1 ? " factures à relancer" : " facture à relancer"));
 
+        DepenseService.Synthese d = depenses.synthese();
+        valeurDepenses.setText(Formats.entier(d.montantEnAttente()));
+        piedDepenses.setText(d.enAttente() == 0 ? "Aucune dépense en attente"
+                : "● " + d.enAttente() + (d.enAttente() > 1 ? " dépenses à valider" : " dépense à valider"));
+        piedDepenses.getStyleClass().setAll(d.enAttente() == 0 ? "foot-muted" : "foot-amber");
+
         tableFactures.setItems(FXCollections.observableArrayList(factures.dernieres(NB_DERNIERES)));
-        remplirActions(s);
+        remplirActions(s, d);
         remplirCharts();
     }
 
@@ -204,11 +215,15 @@ public class DashboardController {
             PieChart.Data tranche = new PieChart.Data(part.libelle() + " (" + part.nombre() + ")",
                     part.nombre());
             graphiqueStatuts.getData().add(tranche);
+            // Same colour as the invoice badge: paid green, waiting blue, late red, cancelled grey.
+            CouleursGraphique.colorer(tranche.nodeProperty(),
+                    CouleursGraphique.Ton.deBadge(ComptableUi.classeStatut(part.libelle())));
             long pourcent = Math.round(part.nombre() * 100.0 / total);
             GraphiqueInteractif.cliquable(tranche.nodeProperty(),
                     part.libelle() + " : " + part.nombre() + " facture(s), " + pourcent + " %",
                     "Clic : voir ces factures", () -> Navigator.ouvrir(FACTURES, part.libelle()));
         }
+        CouleursGraphique.legende(graphiqueStatuts);
         sousTitreStatuts.setText(total + (total > 1 ? " factures" : " facture") + " · répartition");
     }
 
@@ -244,11 +259,13 @@ public class DashboardController {
         sousTitreCa.setText(nbMois + " derniers mois, en MAD HT");
     }
 
-    private void remplirActions(FactureService.Synthese s) {
+    private void remplirActions(FactureService.Synthese s, DepenseService.Synthese d) {
         listeActions.getChildren().clear();
         listeActions.getChildren().add(action("alert-amber", "svg-amber",
                 "M4 2h16v20l-2.7-1.8L14.7 22L12 20.2L9.3 22l-2.6-1.8L4 22z M7 7h10v2H7z M7 11h10v2H7z",
-                "Validation des frais de route", "3 reçus gazole en attente d'approbation (démo).",
+                "Validation des frais de route", d.enAttente() == 0 ? "Aucune dépense en attente de validation."
+                        : d.enAttente() + (d.enAttente() > 1 ? " dépenses en attente" : " dépense en attente")
+                        + " de validation.",
                 () -> Navigator.ouvrir("comptable/depenses.fxml")));
         listeActions.getChildren().add(action("alert-red", "svg-red",
                 "M5 2h10l5 5v15H5z M8 10h9v2H8z M8 14h9v2H8z M8 18h6v1.5H8z",

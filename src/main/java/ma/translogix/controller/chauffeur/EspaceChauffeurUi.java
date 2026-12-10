@@ -445,10 +445,11 @@ public final class EspaceChauffeurUi {
         };
     }
 
+    /** Same colours as the other spaces: planned blue, in progress amber, done green. */
     private static String classeStatut(StatutMission s) {
         return switch (s) {
-            case PLANIFIEE -> "amber";
-            case EN_COURS -> "blue";
+            case PLANIFIEE -> "blue";
+            case EN_COURS -> "amber";
             case LIVREE, FACTUREE -> "green";
             case ANNULEE -> "gray";
         };

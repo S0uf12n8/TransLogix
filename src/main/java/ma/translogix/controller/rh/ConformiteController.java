@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.DocumentConformite;
 import ma.translogix.model.Employe;
 import ma.translogix.model.StatutConformite;
@@ -94,6 +95,8 @@ public class ConformiteController {
                 filtres.setPredicate(l -> Recherche.correspond(requete, l.employe().getNom(), l.employe().getPrenom(),
                         l.employe().getMatricule(), l.permis().map(DocumentConformite::getNumero).orElse(null))));
         table.setItems(filtres);
+        TableVide.installer(table, donnees, "Aucun chauffeur actif.",
+                "Aucun chauffeur actif ne correspond à la recherche.");
 
         if (RhUi.lectureSeule()) {
             RhUi.masquer(boutonMettreAJour);

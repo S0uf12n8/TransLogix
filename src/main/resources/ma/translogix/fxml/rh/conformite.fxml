@@ -20,11 +20,11 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="S&#201;CURIT&#201; &amp; R&#201;GLEMENTATION TRANSPORT" styleClass="eyebrow"/>
-            <Label text="Conformit&#233;, Permis &amp; Visites M&#233;dicales" styleClass="section-heading"/>
+            <Label text="Conformit&#233;, permis et visites m&#233;dicales" styleClass="section-heading"/>
             <Label text="Suivi strict des &#233;ch&#233;ances de permis de conduire, carte FIMC/FCO et examens m&#233;dicaux." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="boutonMettreAJour" text="Mettre &#224; jour document" onAction="#mettreAJour" styleClass="btn-primary"/>
+        <Button fx:id="boutonMettreAJour" text="Mettre &#224; jour un document" onAction="#mettreAJour" styleClass="btn-primary"/>
     </HBox>
 
     <HBox fx:id="banniere" styleClass="banner-red" alignment="CENTER_LEFT" spacing="16">
@@ -32,7 +32,7 @@
             <SVGPath content="M12 2L1 21h22z M11 9v6h2V9z M11 17v2h2v-2z" styleClass="banner-svg"/>
         </StackPane>
         <VBox spacing="3">
-            <Label text="Alerte &#201;ch&#233;ances Permis &amp; Visites M&#233;dicales" styleClass="alert-title"/>
+            <Label text="&#201;ch&#233;ances de permis et de visites m&#233;dicales" styleClass="alert-title"/>
             <Label fx:id="banniereTexte" text="&#8212;" wrapText="true" styleClass="alert-text"/>
         </VBox>
     </HBox>
@@ -40,7 +40,7 @@
     <VBox styleClass="panel">
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
-                <Label text="Registre de Conformit&#233; des Conducteurs" styleClass="panel-title"/>
+                <Label text="Registre de conformit&#233; des conducteurs" styleClass="panel-title"/>
                 <Label text="Validit&#233; des pi&#232;ces l&#233;gales obligatoires au Maroc." styleClass="panel-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
@@ -50,18 +50,16 @@
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
-            <placeholder>
-                <Label text="Aucun chauffeur actif ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
-            </placeholder>
             <columns>
-                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="170" minWidth="150"/>
-                <TableColumn fx:id="colNumero" text="N&#176; PERMIS" prefWidth="105" minWidth="95"/>
-                <TableColumn fx:id="colCategorie" text="CAT&#201;GORIE" prefWidth="85" minWidth="80"/>
-                <TableColumn fx:id="colExpiration" text="EXPIRATION PERMIS" prefWidth="150" minWidth="135"/>
-                <TableColumn fx:id="colFimc" text="CARTE FIMC/FCO" prefWidth="150" minWidth="135"/>
-                <TableColumn fx:id="colVisite" text="VISITE M&#201;DICALE" prefWidth="150" minWidth="135"/>
-                <TableColumn fx:id="colStatut" text="STATUT GLOBAL" prefWidth="115" minWidth="115"/>
-                <TableColumn fx:id="colAction" text="ACTION" prefWidth="100" minWidth="95" sortable="false"/>
+                <!-- Minimum widths add up to 892 px: the action column stays visible in a 1280 px window. -->
+                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR" prefWidth="152" minWidth="145"/>
+                <TableColumn fx:id="colNumero" text="N&#176; PERMIS" prefWidth="105" minWidth="100"/>
+                <TableColumn fx:id="colCategorie" text="CAT." prefWidth="60" minWidth="55"/>
+                <TableColumn fx:id="colExpiration" text="EXPIRATION PERMIS" prefWidth="150" minWidth="145"/>
+                <TableColumn fx:id="colFimc" text="CARTE FIMC/FCO" prefWidth="135" minWidth="130"/>
+                <TableColumn fx:id="colVisite" text="VISITE M&#201;DICALE" prefWidth="110" minWidth="105"/>
+                <TableColumn fx:id="colStatut" text="STATUT GLOBAL" prefWidth="118" minWidth="112"/>
+                <TableColumn fx:id="colAction" text="ACTION" prefWidth="105" minWidth="100" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

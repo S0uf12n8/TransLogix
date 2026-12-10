@@ -20,7 +20,7 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="FLOTTE &amp; DISPONIBILIT&#201;" styleClass="eyebrow"/>
-            <Label text="Suivi Flotte" styleClass="section-heading"/>
+            <Label text="Suivi de la flotte" styleClass="section-heading"/>
             <Label text="&#201;tat des v&#233;hicules, affectations en cours et maintenance." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
@@ -50,7 +50,7 @@
             <Label text="Missions en cours" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
                 <Label fx:id="valeurMissions" text="0" styleClass="kpi-value"/>
-                <Label text="camions sur la route" styleClass="kpi-unit"/>
+                <Label fx:id="uniteMissions" text="camions sur la route" styleClass="kpi-unit"/>
             </HBox>
         </VBox>
     </HBox>
@@ -68,9 +68,6 @@
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
-            <placeholder>
-                <Label text="Aucun v&#233;hicule ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
-            </placeholder>
             <columns>
                 <TableColumn fx:id="colVehicule" text="V&#201;HICULE" prefWidth="180" minWidth="150" sortable="false"/>
                 <TableColumn fx:id="colCapacite" text="CAPACIT&#201;" prefWidth="90" minWidth="80" sortable="false"/>

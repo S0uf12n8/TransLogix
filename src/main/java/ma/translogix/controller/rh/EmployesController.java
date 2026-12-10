@@ -79,7 +79,7 @@ public class EmployesController {
 
             {
                 boutons.setAlignment(Pos.CENTER_LEFT);
-                modifier.getStyleClass().add("link-orange");
+                modifier.getStyleClass().add("link-blue");
                 desactiver.getStyleClass().add("link-red");
                 modifier.setMinWidth(Region.USE_PREF_SIZE);
                 desactiver.setMinWidth(Region.USE_PREF_SIZE);

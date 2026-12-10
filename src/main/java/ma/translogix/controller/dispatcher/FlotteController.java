@@ -16,8 +16,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.SelectionGraphique;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.Mission;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.StatutVehicule;
@@ -40,6 +42,7 @@ public class FlotteController {
     @FXML private Label valeurMaintenance;
     @FXML private Label horsService;
     @FXML private Label valeurMissions;
+    @FXML private Label uniteMissions;
     @FXML private TextField recherche;
     @FXML private TableView<Ligne> table;
     @FXML private TableColumn<Ligne, Ligne> colVehicule;
@@ -83,6 +86,8 @@ public class FlotteController {
         selectionDisponibilite.valeurProperty().addListener((obs, avant, tranche) -> appliquerFiltres());
         appliquerFiltres();
         table.setItems(filtres);
+        TableVide.installer(table, donnees, "Aucun véhicule enregistré : ajoutez-le avec « Ajouter un véhicule ».",
+                "Aucun véhicule ne correspond à la recherche.");
 
         if (DispatcherUi.lectureSeule()) {
             DispatcherUi.masquer(boutonAjouter);
@@ -154,7 +159,9 @@ public class FlotteController {
         valeurMaintenance.setText(String.valueOf(service.compter(StatutVehicule.MAINTENANCE)));
         long hs = service.compter(StatutVehicule.HORS_SERVICE);
         horsService.setText(hs == 0 ? "" : "+ " + hs + " hors service");
-        valeurMissions.setText(String.valueOf(missions.compter(StatutMission.EN_COURS)));
+        long enCours = missions.compter(StatutMission.EN_COURS);
+        valeurMissions.setText(String.valueOf(enCours));
+        uniteMissions.setText(enCours > 1 ? "camions sur la route" : "camion sur la route");
         remplirDisponibilite();
     }
 
@@ -174,8 +181,19 @@ public class FlotteController {
             String detail = partie.libelle() + " : " + nombre + " camion(s), " + pourcent + " %";
             GraphiqueInteractif.selectionnable(tranche.nodeProperty(), detail, partie.libelle(),
                     selectionDisponibilite);
+            CouleursGraphique.colorer(tranche.nodeProperty(), ton(partie.libelle()));
         }
+        CouleursGraphique.legende(graphiqueDisponibilite);
         sousTitreDisponibilite.setText(total + (total > 1 ? " camions" : " camion") + " · disponibilité");
+    }
+
+    /** Same colours as the Gérant's fleet chart and the planning badges: free green, busy blue, unavailable amber. */
+    private static CouleursGraphique.Ton ton(String disponibilite) {
+        return switch (disponibilite) {
+            case MissionService.DISPONIBLES -> CouleursGraphique.Ton.VERT;
+            case MissionService.EN_MISSION -> CouleursGraphique.Ton.BLEU;
+            default -> CouleursGraphique.Ton.AMBRE;
+        };
     }
 
     /** "TRJ-9081 · Casablanca → Tanger Med", otherwise where a vehicle without a mission is. */

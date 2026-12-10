@@ -27,6 +27,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.SVGPath;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.Imprimable;
@@ -46,14 +47,6 @@ import ma.translogix.util.Session;
  * only if a demo implementation is plugged in). "Dernières actions" reads the real audit log.
  */
 public class DashboardController implements Imprimable {
-
-    /** Badge colour per mission status (StatutMission labels). */
-    private static final Map<String, String> BADGES = Map.of(
-            "Planifiée", "badge-amber",
-            "En cours", "badge-blue",
-            "Livrée", "badge-green",
-            "Facturée", "badge-green",
-            "Annulée", "badge-red");
 
     private static final int NB_TRAJETS = 5;
 
@@ -168,7 +161,7 @@ public class DashboardController implements Imprimable {
                     return;
                 }
                 Label badge = new Label("● " + statut);
-                badge.getStyleClass().add(BADGES.getOrDefault(statut, "badge-gray"));
+                badge.getStyleClass().add(CouleursGraphique.mission(statut).badge()); // same colours as the dispatcher
                 setGraphic(badge);
             }
         });
@@ -234,7 +227,8 @@ public class DashboardController implements Imprimable {
         valeurConformite.setText(String.valueOf(k.conformitePourcent()));
         int aTraiter = k.documentsExpires() + k.documentsARenouveler();
         piedConformite.setText(aTraiter == 0 ? "● Tous les documents sont à jour"
-                : "● " + k.documentsExpires() + " expiré(s) · " + k.documentsARenouveler() + " à renouveler");
+                : "● " + k.documentsExpires() + (k.documentsExpires() > 1 ? " expirés · " : " expiré · ")
+                        + k.documentsARenouveler() + " à renouveler");
         piedConformite.getStyleClass().setAll(k.documentsExpires() > 0 ? "foot-red"
                 : aTraiter > 0 ? "foot-amber" : "foot-muted");
     }
@@ -279,12 +273,14 @@ public class DashboardController implements Imprimable {
         for (DashboardService.Part part : parts) {
             PieChart.Data tranche = new PieChart.Data(part.libelle() + " (" + part.nombre() + ")", part.nombre());
             graphiqueMissions.getData().add(tranche);
+            CouleursGraphique.colorer(tranche.nodeProperty(), CouleursGraphique.mission(part.libelle()));
             long pourcent = total == 0 ? 0 : Math.round(part.nombre() * 100.0 / total);
             String detail = part.libelle() + " : " + part.nombre() + " mission(s), " + pourcent + " %";
             GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail, "Clic : voir ces missions",
                     () -> Navigator.ouvrir("dispatcher/missions.fxml", part.libelle()));
         }
-        sousTitreMissions.setText(total + " missions · cycle de vie" + suffixeDemo());
+        CouleursGraphique.legende(graphiqueMissions);
+        sousTitreMissions.setText(total + (total > 1 ? " missions" : " mission") + " · cycle de vie" + suffixeDemo());
     }
 
     // ------------------------------------------------------------------ FLEET

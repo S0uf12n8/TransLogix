@@ -244,5 +244,5 @@
         </TableView>
     </VBox>
 
-    <Label text="&#169; 2026 TransLogix &#183; Gestion des op&#233;rations de transport &#183; Donn&#233;es en m&#233;moire tant que la base MySQL n'est pas branch&#233;e." styleClass="footer" maxWidth="Infinity"/>
+    <Label text="&#169; 2026 TransLogix &#183; Gestion des op&#233;rations de transport." styleClass="footer" maxWidth="Infinity"/>
 </VBox>

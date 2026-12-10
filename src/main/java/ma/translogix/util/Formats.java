@@ -36,6 +36,19 @@ public final class Formats {
         return format.format(valeur);
     }
 
+    /** "54 386": whole dirhams (HALF_UP) for KPI cards, where the cents do not fit; "" for null. */
+    public static String entier(BigDecimal valeur) {
+        if (valeur == null) {
+            return "";
+        }
+        DecimalFormatSymbols symboles = new DecimalFormatSymbols();
+        symboles.setGroupingSeparator(' ');
+        symboles.setMinusSign('-');
+        DecimalFormat format = new DecimalFormat("#,##0", symboles);
+        format.setRoundingMode(RoundingMode.HALF_UP);
+        return format.format(valeur);
+    }
+
     /** "1 234,50 MAD" ; "" for null. */
     public static String mad(BigDecimal valeur) {
         return valeur == null ? "" : montant(valeur) + " MAD";

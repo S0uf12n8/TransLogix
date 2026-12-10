@@ -31,7 +31,7 @@ import ma.translogix.util.ValidationException;
 final class RhUi {
 
     /** Message of every Iteration 3 action (leaves, payroll, recruitment, export). */
-    static final String PAS_ENCORE_LIVRE = "Module pas encore livré (itération 3).";
+    static final String PAS_ENCORE_LIVRE = "Cette fonction n'est pas disponible dans cette version.";
 
     /** A dialog form: saves through the services and throws ValidationException when a rule is broken. */
     interface Formulaire {
@@ -56,7 +56,7 @@ final class RhUi {
     }
 
     static void pasEncoreLivre() {
-        Dialogues.info("Pas encore livré", PAS_ENCORE_LIVRE);
+        Dialogues.info("Non disponible", PAS_ENCORE_LIVRE);
     }
 
     /**

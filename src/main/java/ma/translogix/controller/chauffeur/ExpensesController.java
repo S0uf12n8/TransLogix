@@ -20,7 +20,7 @@ public class ExpensesController {
     @FXML private TableView<ExpenseRow> table;
     @FXML private TableColumn<ExpenseRow, ?> colRef, colMission, colType, colStation, colAmount, colStatus;
     @FXML private TextField searchField;
-    @FXML private Label driverPendingAmount, validatedAmount, fuelConsumption;
+    @FXML private Label driverPendingAmount, validatedAmount, fuelConsumption, emptyState;
 
     private final EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
     private final FilteredList<ExpenseRow> filtered = new FilteredList<>(ctx.expenseRows, r -> true);
@@ -35,7 +35,7 @@ public class ExpensesController {
         TableUtil.text(colAmount, r -> r.amount, "cell-bold900");
         TableUtil.node(colStatus, r -> Ui.pill(r.statusLabel, r.statusCls));
         table.setItems(filtered);
-        TableUtil.fit(table, filtered, 0);
+        TableUtil.fit(table, filtered, 64); // room for the "no receipt" line
         searchField.textProperty().addListener((o, a, q) -> {
             String query = q.trim().toLowerCase(Locale.FRENCH);
             filtered.setPredicate(r -> r.searchText().toLowerCase(Locale.FRENCH).contains(query));
@@ -52,9 +52,11 @@ public class ExpensesController {
     /** Montants calculés par le service sur les reçus enregistrés (aucun chiffre saisi dans la page). */
     public void refresh() {
         SyntheseRecus synthese = ctx.syntheseRecus();
-        driverPendingAmount.setText(Formats.mad(synthese.enAttente()) + " en attente");
+        driverPendingAmount.setText(Formats.mad(synthese.enAttente()));
         validatedAmount.setText(Formats.mad(synthese.valideCeMois()));
         fuelConsumption.setText("—"); // aucune mesure de consommation dans le service
+        emptyState.setText(ctx.expenseRows.isEmpty() ? "Aucun reçu transmis pour l'instant."
+                : "Aucun reçu ne correspond à votre recherche.");
         table.refresh();
     }
 

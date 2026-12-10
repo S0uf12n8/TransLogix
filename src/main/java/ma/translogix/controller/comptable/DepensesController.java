@@ -31,6 +31,7 @@ import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.Depense;
 import ma.translogix.model.Employe;
 import ma.translogix.model.StatutDepense;
@@ -134,6 +135,8 @@ public class DepensesController {
         SortedList<Depense> tries = new SortedList<>(filtres);
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
+        TableVide.installer(table, donnees, "Aucune dépense enregistrée pour l'instant.",
+                "Aucune dépense ne correspond à la recherche.");
 
         preparerFiltres();
         if (ComptableUi.lectureSeule()) {

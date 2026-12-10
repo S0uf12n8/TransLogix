@@ -21,9 +21,9 @@
             </VBox>
             <HBox spacing="8.0">
                <children>
-                  <Button mnemonicParsing="false" onAction="#updateMissionProgress" styleClass="btn-primary" text="Point de Passage (GPS)">
+                  <Button mnemonicParsing="false" onAction="#updateMissionProgress" styleClass="btn-primary" text="Actualiser la progression">
                      <graphic>
-                        <Label styleClass="fa, fs-12" text="&#xf04b;" />
+                        <Label styleClass="fa, fs-12" text="&#xf2f9;" />
                      </graphic>
                   </Button>
 </children>
@@ -64,7 +64,7 @@
                         </VBox>
                         <VBox alignment="CENTER_RIGHT">
                            <children>
-                              <Label styleClass="fs-12, c-s400" text="Heure de Livraison Estimée (ETA)" />
+                              <Label styleClass="fs-12, c-s400" text="Heure de livraison estimée (ETA)" />
                               <HBox alignment="BASELINE_RIGHT" spacing="6.0">
                                  <VBox.margin>
                                     <Insets top="4.0" />
@@ -129,7 +129,7 @@
                      <children>
                         <HBox>
                            <children>
-                              <Label styleClass="fs-12, c-s300" text="Progression du Trajet" />
+                              <Label styleClass="fs-12, c-s300" text="Progression du trajet" />
                               <Region HBox.hgrow="ALWAYS" />
                               <Label fx:id="tripProgressLabel" styleClass="fs-12, c-s300" text="62% effectué" />
                            </children>
@@ -247,21 +247,21 @@
                                     </HBox>
                                  </children>
                               </VBox>
-                              <StackPane maxHeight="42.0" maxWidth="42.0" minHeight="42.0" minWidth="42.0" prefHeight="42.0" prefWidth="42.0" styleClass="ib, kpi-icon-sky">
+                              <StackPane maxHeight="42.0" maxWidth="42.0" minHeight="42.0" minWidth="42.0" prefHeight="42.0" prefWidth="42.0" styleClass="ib, kpi-icon-amber">
                                  <children>
                                     <Label styleClass="fa" text="&#xf4c0;" />
                                  </children>
                               </StackPane>
                            </children>
                         </HBox>
-                        <Label fx:id="kpiActiveHint" graphicTextGap="4.0" styleClass="fs-11, fw-6, c-b600, pt-4" text="Calculé selon km parcourus">
+                        <Label fx:id="kpiActiveHint" graphicTextGap="4.0" styleClass="fs-11, fw-6, c-a600, pt-4" text="Calculé selon km parcourus">
                            <graphic>
-                              <Label styleClass="fa, fs-11, c-b600" text="&#xf05a;" />
+                              <Label styleClass="fa, fs-11, c-a600" text="&#xf05a;" />
                            </graphic>
                         </Label>
                      </children>
                   </VBox>
-                  <Circle fill="#e0f2fe" mouseTransparent="true" radius="45.0" translateX="20.0" translateY="-24.0" StackPane.alignment="TOP_RIGHT" />
+                  <Circle fill="#fef3c7" mouseTransparent="true" radius="45.0" translateX="20.0" translateY="-24.0" StackPane.alignment="TOP_RIGHT" />
                </children>
             </StackPane>
             <StackPane styleClass="panel, kpi" GridPane.columnIndex="3">
@@ -281,21 +281,21 @@
                                     </HBox>
                                  </children>
                               </VBox>
-                              <StackPane maxHeight="42.0" maxWidth="42.0" minHeight="42.0" minWidth="42.0" prefHeight="42.0" prefWidth="42.0" styleClass="ib, kpi-icon-amber">
+                              <StackPane maxHeight="42.0" maxWidth="42.0" minHeight="42.0" minWidth="42.0" prefHeight="42.0" prefWidth="42.0" styleClass="ib, kpi-icon-sky">
                                  <children>
                                     <Label styleClass="fa" text="&#xf543;" />
                                  </children>
                               </StackPane>
                            </children>
                         </HBox>
-                        <Label fx:id="kpiPlannedHint" graphicTextGap="4.0" styleClass="fs-11, fw-6, c-e600, pt-4" text="1 850 MAD validés compta">
+                        <Label fx:id="kpiPlannedHint" graphicTextGap="4.0" styleClass="fs-11, fw-6, c-b600, pt-4" text="1 850 MAD validés compta">
                            <graphic>
-                              <Label styleClass="fa, fs-11, c-e600" text="&#xf00c;" />
+                              <Label styleClass="fa, fs-11, c-b600" text="&#xf00c;" />
                            </graphic>
                         </Label>
                      </children>
                   </VBox>
-                  <Circle fill="#fef3c7" mouseTransparent="true" radius="45.0" translateX="20.0" translateY="-24.0" StackPane.alignment="TOP_RIGHT" />
+                  <Circle fill="#e0f2fe" mouseTransparent="true" radius="45.0" translateX="20.0" translateY="-24.0" StackPane.alignment="TOP_RIGHT" />
                </children>
             </StackPane>
          </children>
@@ -318,7 +318,7 @@
       <!-- Commandes rapides -->
       <VBox spacing="16.0" styleClass="panel, p-5">
          <children>
-            <Label styleClass="h3" text="Commandes Rapides en Conduite" />
+            <Label styleClass="h3" text="Commandes rapides en conduite" />
             <GridPane hgap="12.0" vgap="12.0">
                <columnConstraints>
                   <ColumnConstraints hgrow="ALWAYS" percentWidth="33.333" />
@@ -341,7 +341,7 @@
                               </StackPane>
                               <VBox alignment="CENTER_LEFT">
                                  <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Pause / Pause Rallongée" />
+                                    <Label styleClass="fs-12, fw-b, c-s800" text="Pause / pause rallongée" />
                                     <Label styleClass="fs-11, c-s500, pt-05" text="Activer mode repos tachygraphe" />
                                  </children>
                               </VBox>
@@ -360,7 +360,7 @@
                               </StackPane>
                               <VBox alignment="CENTER_LEFT">
                                  <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Saisir Reçu Gazole / Péage" />
+                                    <Label styleClass="fs-12, fw-b, c-s800" text="Saisir un reçu gazole / péage" />
                                     <Label styleClass="fs-11, c-s500, pt-05" text="Scanner un bon ou ticket" />
                                  </children>
                               </VBox>
@@ -379,7 +379,7 @@
                               </StackPane>
                               <VBox alignment="CENTER_LEFT">
                                  <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Inspection du Camion" />
+                                    <Label styleClass="fs-12, fw-b, c-s800" text="Inspection du camion" />
                                     <Label styleClass="fs-11, c-s500, pt-05" text="Checklist avant départ" />
                                  </children>
                               </VBox>
@@ -398,7 +398,7 @@
                               </StackPane>
                               <VBox alignment="CENTER_LEFT">
                                  <children>
-                                    <Label styleClass="fs-12, fw-b, c-s800" text="Preuve de Livraison" />
+                                    <Label styleClass="fs-12, fw-b, c-s800" text="Preuve de livraison" />
                                     <Label styleClass="fs-11, c-s500, pt-05" text="Photo, signature, quantité" />
                                  </children>
                               </VBox>

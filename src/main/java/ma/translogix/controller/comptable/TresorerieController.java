@@ -271,14 +271,6 @@ public class TresorerieController {
         Navigator.ouvrir("comptable/factures.fxml");
     }
 
-    /** Kept for the FXML header: the page never invents a "solde" without expense/payroll data. */
-    @FXML
-    private void afficherBilan() {
-        Dialogues.info("Bilan complet",
-                "Le bilan complet nécessite les dépenses et la paie. Ces flux ne sont pas encore consolidés : "
-                        + "aucun solde n'est affiché pour éviter un chiffre inventé.");
-    }
-
     /**
      * "Exporter": the payment history shown right now (filters, chart month and sort applied), as print/PDF or
      * CSV, with the columns of the admin "Règlements clients" report. An empty table gives the header only.

@@ -25,7 +25,7 @@
                     <Image url="@../../images/translogix-logo.png"/>
                 </ImageView>
                 <VBox spacing="3">
-                    <Label text="Translogix" styleClass="brand-title"/>
+                    <Label text="TransLogix" styleClass="brand-title"/>
                     <Label fx:id="sousTitre" text="TRANSPORT &amp; LOGISTIQUE" styleClass="brand-subtitle"/>
                 </VBox>
             </HBox>
@@ -44,7 +44,7 @@
                 <Button text="D&#233;connexion" onAction="#deconnexion" maxWidth="Infinity" styleClass="logout"/>
                 <!-- Where the data is kept (Persistance): MySQL, or memory only (nothing saved). -->
                 <Label fx:id="modeStockage" styleClass="storage-mode" wrapText="true" maxWidth="Infinity"/>
-                <Label text="Translogix v3.0" styleClass="version"/>
+                <Label text="TransLogix v0.3" styleClass="version"/>
             </VBox>
         </VBox>
     </left>

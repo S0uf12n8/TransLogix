@@ -20,6 +20,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Paie;
 import ma.translogix.model.StatutPaie;
@@ -56,6 +57,7 @@ public class PaieController {
     @FXML private Button boutonCreer;
     @FXML private Button boutonValider;
     @FXML private Button boutonPayer;
+    @FXML private Button boutonDetails;
     @FXML private TextField recherche;
     @FXML private ComboBox<YearMonth> filtrePeriode;
     @FXML private ComboBox<StatutPaie> filtreStatut;
@@ -78,6 +80,9 @@ public class PaieController {
         configurerColonnes();
         configurerFiltres();
         table.setRowFactory(tv -> ligneAvecMenu());
+        // The header buttons act on the selected record: greyed out until a row allows them.
+        table.getSelectionModel().selectedItemProperty().addListener((obs, avant, paie) -> activerBoutons(paie));
+        activerBoutons(null);
         if (ComptableUi.lectureSeule()) {
             ComptableUi.masquer(boutonCreer, boutonValider, boutonPayer);
         }
@@ -93,13 +98,13 @@ public class PaieController {
         colPeriode.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getPeriode() == null ? "—" : MOIS.format(c.getValue().getPeriode())));
         colPeriode.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colBase.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getSalaireBase())));
+        colBase.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getSalaireBase())));
         colBase.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colPrimes.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getPrimes())));
+        colPrimes.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getPrimes())));
         colPrimes.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colRetenues.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getDeductions())));
+        colRetenues.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getDeductions())));
         colRetenues.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colNet.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getNet())));
+        colNet.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getNet())));
         colNet.setCellFactory(col -> ComptableUi.texte("cell-strong"));
         colStatut.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getStatut() == null ? "—" : c.getValue().getStatut().getLibelle()));
@@ -150,7 +155,8 @@ public class PaieController {
     @FXML
     private void rafraichir() {
         YearMonth periodeChoisie = filtrePeriode.getValue();
-        filtrePeriode.setItems(FXCollections.observableArrayList(SERVICE.lister().stream()
+        List<Paie> toutes = SERVICE.lister();
+        filtrePeriode.setItems(FXCollections.observableArrayList(toutes.stream()
                 .map(Paie::getPeriode).filter(java.util.Objects::nonNull).distinct().toList()));
         if (periodeChoisie != null) {
             filtrePeriode.setValue(periodeChoisie);
@@ -164,6 +170,8 @@ public class PaieController {
         try {
             List<Paie> fiches = SERVICE.rechercher(critere);
             table.setItems(FXCollections.observableArrayList(fiches));
+            TableVide.afficher(table, toutes.isEmpty(), "Aucune fiche de paie : créez-en une avec « Créer une fiche ».",
+                    "Aucune fiche ne correspond aux filtres.");
             afficherSynthese(SERVICE.synthese(fiches));
         } catch (ValidationException e) {
             Dialogues.erreur(e.getMessage());
@@ -171,14 +179,14 @@ public class PaieController {
     }
 
     private void afficherSynthese(SynthesePaie s) {
-        valeurNet.setText(Formats.montant(s.totalNet()));
-        valeurPaye.setText(Formats.montant(s.totalPaye()));
-        valeurImpaye.setText(Formats.montant(s.totalImpaye()));
+        valeurNet.setText(Formats.entier(s.totalNet()));
+        valeurPaye.setText(Formats.entier(s.totalPaye()));
+        valeurImpaye.setText(Formats.entier(s.totalImpaye()));
         valeurEmployes.setText(Integer.toString(s.nombreEmployes()));
         piedNet.setText(s.nombreFiches() + (s.nombreFiches() > 1 ? " fiches affichées" : " fiche affichée"));
         piedPaye.setText(s.nombrePayees() + (s.nombrePayees() > 1 ? " salaires réglés" : " salaire réglé"));
         piedImpaye.setText("en attente ou à régler");
-        piedEmployes.setText("employés concernés");
+        piedEmployes.setText("avec une fiche affichée");
         resumeTable.setText(s.nombreFiches() + (s.nombreFiches() > 1 ? " fiches · " : " fiche · ")
                 + Formats.mad(s.totalNet()) + " net");
     }
@@ -267,6 +275,13 @@ public class PaieController {
             Dialogues.info("Aucune sélection", "Choisissez d'abord une fiche de paie dans le tableau.");
         }
         return paie;
+    }
+
+    /** Same rule as the right-click menu: validate a waiting record, pay a validated one. */
+    private void activerBoutons(Paie paie) {
+        boutonValider.setDisable(paie == null || paie.getStatut() != StatutPaie.EN_ATTENTE);
+        boutonPayer.setDisable(paie == null || paie.getStatut() != StatutPaie.VALIDEE);
+        boutonDetails.setDisable(paie == null);
     }
 
     private TableRow<Paie> ligneAvecMenu() {

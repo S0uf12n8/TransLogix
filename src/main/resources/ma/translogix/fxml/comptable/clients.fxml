@@ -43,17 +43,16 @@
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
-            <placeholder>
-                <Label text="Aucun client ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
-            </placeholder>
             <columns>
-                <TableColumn fx:id="colNom" text="CLIENT" prefWidth="180" minWidth="150"/>
-                <TableColumn fx:id="colIce" text="ICE" prefWidth="130" minWidth="125"/>
-                <TableColumn fx:id="colTelephone" text="T&#201;L&#201;PHONE" prefWidth="120" minWidth="105"/>
-                <TableColumn fx:id="colEmail" text="EMAIL" prefWidth="140" minWidth="90"/>
-                <TableColumn fx:id="colAdresse" text="ADRESSE" prefWidth="200" minWidth="120"/>
-                <TableColumn fx:id="colDelai" text="D&#201;LAI" prefWidth="100" minWidth="100"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="165" minWidth="165" sortable="false"/>
+                <!-- At 1280 px the table is about 936 px wide: the client name keeps 175 px so company names
+                     stay whole; email and address shorten first. -->
+                <TableColumn fx:id="colNom" text="CLIENT" prefWidth="185" minWidth="175"/>
+                <TableColumn fx:id="colIce" text="ICE" prefWidth="125" minWidth="122"/>
+                <TableColumn fx:id="colTelephone" text="T&#201;L&#201;PHONE" prefWidth="115" minWidth="105"/>
+                <TableColumn fx:id="colEmail" text="EMAIL" prefWidth="110" minWidth="80"/>
+                <TableColumn fx:id="colAdresse" text="ADRESSE" prefWidth="155" minWidth="110"/>
+                <TableColumn fx:id="colDelai" text="D&#201;LAI" prefWidth="95" minWidth="95"/>
+                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="155" minWidth="150" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

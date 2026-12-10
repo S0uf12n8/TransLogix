@@ -31,7 +31,7 @@
             <Label text="Aper&#231;u global de l'effectif, de la conformit&#233; et des demandes RH." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button text="Exporter Rapport RH" onAction="#exporter" styleClass="btn-secondary"/>
+        <Button text="Exporter le rapport RH" onAction="#exporter" styleClass="btn-secondary"/>
     </HBox>
 
     <GridPane hgap="16">
@@ -46,10 +46,10 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <Label text="Effectif Total" styleClass="kpi-title"/>
+                        <Label text="Effectif total" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
                             <Label fx:id="valeurEffectif" text="0" styleClass="kpi-value"/>
-                            <Label text="salari&#233;s" styleClass="kpi-unit"/>
+                            <Label fx:id="uniteEffectif" text="salari&#233;s" styleClass="kpi-unit"/>
                         </HBox>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
@@ -63,7 +63,7 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <Label text="Chauffeurs Actifs" styleClass="kpi-title"/>
+                        <Label text="Chauffeurs actifs" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
                             <Label fx:id="valeurChauffeurs" text="0" styleClass="kpi-value"/>
                             <Label fx:id="totalChauffeurs" text="/ 0" styleClass="kpi-unit-large"/>
@@ -83,10 +83,10 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <Label text="Alertes Conformit&#233;" styleClass="kpi-title"/>
+                        <Label text="Alertes conformit&#233;" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
                             <Label fx:id="valeurAlertes" text="0" styleClass="kpi-value"/>
-                            <Label text="dossiers" styleClass="kpi-unit"/>
+                            <Label fx:id="uniteAlertes" text="dossiers" styleClass="kpi-unit"/>
                         </HBox>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
@@ -100,10 +100,10 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <Label text="Cong&#233;s en Attente" styleClass="kpi-title"/>
+                        <Label text="Cong&#233;s en attente" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
                             <Label fx:id="valeurConges" text="0" styleClass="kpi-value"/>
-                            <Label text="demandes" styleClass="kpi-unit"/>
+                            <Label fx:id="uniteConges" text="demandes" styleClass="kpi-unit"/>
                         </HBox>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
@@ -123,7 +123,7 @@
         <VBox styleClass="panel" GridPane.columnIndex="0">
             <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
                 <VBox spacing="3">
-                    <Label text="Chauffeurs &amp; Conducteurs - Statut Rapide" styleClass="panel-title"/>
+                    <Label text="Chauffeurs : statut de conformit&#233;" styleClass="panel-title"/>
                     <Label text="Permis, carte FIMC et visite m&#233;dicale des chauffeurs actifs." styleClass="panel-sub"/>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
@@ -137,18 +137,19 @@
                     <Label text="Aucun chauffeur actif." styleClass="empty-placeholder"/>
                 </placeholder>
                 <columns>
-                    <TableColumn fx:id="colEmploye" text="EMPLOY&#201;" prefWidth="150" minWidth="135" sortable="false"/>
-                    <TableColumn fx:id="colPoste" text="POSTE / CAT&#201;GORIE" prefWidth="125" minWidth="110" sortable="false"/>
-                    <TableColumn fx:id="colPermis" text="PERMIS / FIMC" prefWidth="160" minWidth="155" sortable="false"/>
-                    <TableColumn fx:id="colVisite" text="VISITE M&#201;DICALE" prefWidth="155" minWidth="150" sortable="false"/>
-                    <TableColumn fx:id="colStatut" text="STATUT" prefWidth="110" minWidth="110" sortable="false"/>
+                    <!-- The job is the second line of the employee: four columns, 550 px minimum, fit the
+                         two-thirds card of a 1280 px window. -->
+                    <TableColumn fx:id="colEmploye" text="EMPLOY&#201; / POSTE" prefWidth="170" minWidth="150" sortable="false"/>
+                    <TableColumn fx:id="colPermis" text="PERMIS / FIMC" prefWidth="160" minWidth="150" sortable="false"/>
+                    <TableColumn fx:id="colVisite" text="VISITE M&#201;DICALE" prefWidth="145" minWidth="135" sortable="false"/>
+                    <TableColumn fx:id="colStatut" text="STATUT" prefWidth="120" minWidth="115" sortable="false"/>
                 </columns>
             </TableView>
         </VBox>
 
         <VBox styleClass="card" spacing="14" GridPane.columnIndex="1">
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Label text="Action Rapide RH" styleClass="panel-title"/>
+                <Label text="Actions rapides RH" styleClass="panel-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label text="Aujourd'hui" styleClass="chip-orange"/>
             </HBox>
@@ -157,7 +158,7 @@
                     <SVGPath content="M3 5h18v16H3z M5 10v9h14v-9z M7 2h2v4H7z M15 2h2v4h-2z M11 11h2v2.5h2.5v2H13V18h-2v-2.5H8.5v-2H11z" styleClass="svg-amber"/>
                 </StackPane>
                 <VBox spacing="3" HBox.hgrow="ALWAYS">
-                    <Label text="Saisir une demande de cong&#233;" styleClass="alert-title"/>
+                    <Label text="Saisir un cong&#233;" styleClass="alert-title"/>
                     <Label text="Saisie rapide pour un salari&#233;." wrapText="true" styleClass="alert-text"/>
                 </VBox>
                 <Label text="&#8250;" styleClass="chevron"/>
@@ -167,7 +168,7 @@
                     <SVGPath content="M2 5h20v14H2z M5 8v8h6V8z M13 9v2h6V9z M13 13v2h5v-2z" styleClass="svg-sky"/>
                 </StackPane>
                 <VBox spacing="3" HBox.hgrow="ALWAYS">
-                    <Label text="Renouvellement Permis / FIMC" styleClass="alert-title"/>
+                    <Label text="Renouveler un document" styleClass="alert-title"/>
                     <Label text="Mettre &#224; jour une visite m&#233;dicale ou carte FCO." wrapText="true" styleClass="alert-text"/>
                 </VBox>
                 <Label text="&#8250;" styleClass="chevron"/>
@@ -206,7 +207,7 @@
             <BarChart fx:id="graphiqueConformite" legendVisible="false" animated="false" prefHeight="250"
                       categoryGap="22" styleClass="dashboard-chart">
                 <xAxis><CategoryAxis tickMarkVisible="false"/></xAxis>
-                <yAxis><NumberAxis fx:id="axeConformite" minorTickVisible="false" tickMarkVisible="false"/></yAxis>
+                <yAxis><NumberAxis fx:id="axeConformite" minorTickVisible="false" tickMarkVisible="false" autoRanging="false" lowerBound="0"/></yAxis>
             </BarChart>
         </VBox>
     </GridPane>
