@@ -1,0 +1,45 @@
+@startuml architecture-couches
+' TransLogix — architecture en couches (itération 3).
+'   java -jar plantuml.jar -tpng docs/iteration3/architecture-couches.puml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+left to right direction
+
+actor "Utilisateur\n(gérant, dispatcher, comptable,\nRH, chauffeur)" as U
+
+package "Présentation (JavaFX)" {
+  [Vues FXML + CSS] as Vues
+  [Contrôleurs\ncontroller.<module>] as Ctrl
+}
+package "Métier" {
+  [Services\nservice] as Svc
+  [UniteDeTravail] as UdT
+}
+package "Accès aux données" {
+  [Interfaces DAO\ndao] as Dao
+  [DAO JDBC\ndao.jdbc] as Jdbc
+  [DAO mémoire\ndao.memory] as Mem
+}
+package "Démarrage" {
+  [Persistance] as Pers
+  [AppContext] as Ctx
+}
+database "MySQL 8\ntranslogix_db\n(schema.sql)" as DB
+
+U --> Vues
+Vues --> Ctrl
+Ctrl --> Svc : appelle
+Svc --> Dao : appelle
+Svc --> UdT
+Dao <|.. Jdbc
+Dao <|.. Mem
+Jdbc --> DB : JDBC\n(ConnexionBase)
+Pers --> DB : DB_URL joignable ?\napplique schema.sql
+Ctx --> Pers : lit le mode
+Ctx ..> Svc : construit
+Ctx ..> Jdbc : construit (MySQL)
+Ctx ..> Mem : construit (sinon)
+@enduml

@@ -160,9 +160,7 @@ class NavigationMenuTest {
     @Test
     void leMenuChauffeurSuitLOrdreDeLaMaquette() {
         assertEquals(List.of("Tableau de bord", "Mes ordres de transport", "Reçus & carburant",
-                        "Permis & documents", "Incidents & support", "Notifications", "Détail de mission",
-                        "Preuve de livraison", "Inspection du camion", "Messagerie Dispatching",
-                        "Intervention exceptionnelle", "Historique des missions"),
+                        "Mon profil", "Preuve de livraison", "Inspection du camion"),
                 NavigationMenu.pour(Role.CHAUFFEUR).stream().map(NavigationMenu.Entree::libelle).toList());
         assertEquals("ESPACE CHAUFFEUR", NavigationMenu.sousTitre(Role.CHAUFFEUR));
     }
@@ -171,15 +169,20 @@ class NavigationMenuTest {
     void tousLesEcransChauffeurExistent() {
         List<String> pages = NavigationMenu.pour(Role.CHAUFFEUR).stream()
                 .map(NavigationMenu.Entree::fxml).toList();
-        assertEquals(12, pages.size());
+        assertEquals(6, pages.size());
         for (NavigationMenu.Entree e : NavigationMenu.pour(Role.CHAUFFEUR)) {
             assertNotNull(getClass().getResource(NavigationMenu.RACINE + e.fxml()), e.fxml());
             assertNotNull(e.kicker(), e.libelle());
             assertNotNull(e.icone(), e.libelle());
         }
         assertTrue(pages.contains("chauffeur/missions.fxml"));
-        assertTrue(pages.contains("chauffeur/mission-detail.fxml"));
-        assertTrue(pages.contains("chauffeur/history.fxml"));
+        assertTrue(pages.contains("chauffeur/profile.fxml"));
+        assertFalse(pages.contains("chauffeur/mission-detail.fxml"));
+        assertFalse(pages.contains("chauffeur/history.fxml"));
+        assertFalse(pages.contains("chauffeur/incidents.fxml"));
+        assertFalse(pages.contains("chauffeur/notifications.fxml"));
+        assertFalse(pages.contains("chauffeur/chat.fxml"));
+        assertFalse(pages.contains("chauffeur/exceptional.fxml"));
     }
 
     @Test

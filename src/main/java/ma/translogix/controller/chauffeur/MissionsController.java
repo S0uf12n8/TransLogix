@@ -93,7 +93,6 @@ public class MissionsController {
     }
 
     private HBox actionButtons(MissionRow r) {
-        EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
         String cls = "Livrée".equals(r.action1Label) ? "link-green"
                 : (r.action1Orange ? "link-orange" : "link-slate");
         Button a = link(r.action1Label, cls);
@@ -102,9 +101,7 @@ public class MissionsController {
             if ("Confirmer".equals(r.action1Label)) demarrerMission(r);
             else if ("Livrée".equals(r.action1Label)) livrerMission(r);
         });
-        Button d = link("Détails", "link-slate");
-        d.setOnAction(e -> ctx.openMissionDetail(r.ref));
-        HBox box = new HBox(12, a, d);
+        HBox box = new HBox(12, a);
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -118,11 +115,9 @@ public class MissionsController {
             MenuItem livrer = new MenuItem("Déclarer livrée…");
             livrer.setDisable(!"Livrée".equals(r.action1Label));
             livrer.setOnAction(e -> livrerMission(r));
-            MenuItem details = new MenuItem("Voir les détails");
-            details.setOnAction(e -> EspaceChauffeurUi.get().openMissionDetail(r.ref));
-            return List.of(demarrer, livrer, details, new SeparatorMenuItem(),
+            return List.of(demarrer, livrer, new SeparatorMenuItem(),
                     TableMenu.copier("Copier la référence", r.ref));
-        }, r -> EspaceChauffeurUi.get().openMissionDetail(r.ref));
+        }, null);
     }
 
     /** Action de démarrage, partagée par le bouton et le menu contextuel. */

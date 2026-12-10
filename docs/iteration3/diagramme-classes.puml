@@ -1,0 +1,317 @@
+@startuml diagramme-classes
+' TransLogix — diagramme de classes du modèle (package ma.translogix.model), itération 3.
+' Généré avec PlantUML (layout smetana, sans Graphviz) :
+'   java -jar plantuml.jar -tpng docs/iteration3/diagramme-classes.puml
+' Les liens entre classes passent par des identifiants (clientId, missionId…) : le modèle ne contient pas
+' de références d'objets ; les associations ci-dessous montrent ces liens logiques et leurs multiplicités.
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classFontSize 13
+skinparam classAttributeFontSize 11
+hide empty methods
+
+package "Administration" {
+  class Utilisateur {
+    - id : Long
+    - nom : String
+    - prenom : String
+    - email : String
+    - motDePasseHash : String
+    - role : Role
+    - actif : boolean
+  }
+  class EvenementAudit {
+    - id : Long
+    - horodatage : LocalDateTime
+    - utilisateur : String
+    - module : String
+    - action : String
+    - resultat : ResultatAudit
+  }
+}
+
+package "Ressources humaines" {
+  class Employe {
+    - id : Long
+    - matricule : String
+    - nom : String
+    - prenom : String
+    - cin : String
+    - cnss : String
+    - poste : Poste
+    - typeContrat : TypeContrat
+    - dateEmbauche : LocalDate
+    - actif : boolean
+    - utilisateurId : Long
+  }
+  class DocumentConformite {
+    - id : Long
+    - employeId : Long
+    - type : TypeDocument
+    - numero : String
+    - categorie : String
+    - dateExpiration : LocalDate
+  }
+  class DemandeConge {
+    - id : Long
+    - employeId : Long
+    - type : TypeConge
+    - dateDebut : LocalDate
+    - dateFin : LocalDate
+    - nbJours : long
+    - statut : StatutConge
+    - motif : String
+    - dateDemande : LocalDate
+  }
+}
+
+package "Dispatching" {
+  class Vehicule {
+    - id : Long
+    - matricule : String
+    - marque : String
+    - modele : String
+    - capaciteTonnes : BigDecimal
+    - statut : StatutVehicule
+  }
+  class Mission {
+    - id : Long
+    - reference : String
+    - clientId : Long
+    - vehiculeId : Long
+    - chauffeurId : Long
+    - villeDepart : String
+    - villeArrivee : String
+    - cargaison : String
+    - poidsTonnes : BigDecimal
+    - dateDebut : LocalDateTime
+    - dateFin : LocalDateTime
+    - statut : StatutMission
+  }
+  class BonCarburant {
+    - id : Long
+    - reference : String
+    - missionId : Long
+    - vehiculeId : Long
+    - chauffeurId : Long
+    - station : String
+    - litres : BigDecimal
+    - montant : BigDecimal
+    - date : LocalDate
+    - statut : StatutBonCarburant
+  }
+  class Incident {
+    - id : Long
+    - reference : String
+    - missionId : Long
+    - type : TypeIncident
+    - gravite : GraviteIncident
+    - description : String
+    - localisation : String
+    - dateSignalement : LocalDateTime
+    - statut : StatutIncident
+  }
+}
+
+package "Comptabilité" {
+  class Client {
+    - id : Long
+    - nom : String
+    - ice : String
+    - telephone : String
+    - email : String
+    - adresse : String
+    - delaiPaiementJours : int
+  }
+  class Facture {
+    - id : Long
+    - numero : String
+    - clientId : Long
+    - missionId : Long
+    - referenceTrajet : String
+    - montantHT : BigDecimal
+    - tauxTva : BigDecimal
+    - montantTva : BigDecimal
+    - montantTtc : BigDecimal
+    - dateEmission : LocalDate
+    - dateEcheance : LocalDate
+    - statut : StatutFacture
+  }
+  class Paiement {
+    - id : Long
+    - factureId : Long
+    - mode : ModePaiement
+    - reference : String
+    - date : LocalDate
+  }
+  class Depense {
+    - id : Long
+    - missionId : Long
+    - chauffeurId : Long
+    - type : TypeDepense
+    - station : String
+    - montant : BigDecimal
+    - litres : BigDecimal
+    - date : LocalDate
+    - statut : StatutDepense
+    - motifRefus : String
+  }
+  class Paie {
+    - id : Long
+    - numero : String
+    - employeId : Long
+    - periode : YearMonth
+    - salaireBase : BigDecimal
+    - primes : BigDecimal
+    - deductions : BigDecimal
+    - net : BigDecimal
+    - datePaiement : LocalDate
+    - modePaiement : ModePaiementSalaire
+    - reference : String
+    - statut : StatutPaie
+  }
+}
+
+package "Énumérations" {
+  enum Role {
+    GERANT
+    DISPATCHER
+    COMPTABLE
+    RH
+    CHAUFFEUR
+  }
+  enum ResultatAudit {
+    REUSSI
+    REFUSE
+  }
+  enum Poste {
+    CHAUFFEUR
+    AGENT_DEPOT
+    MECANICIEN
+    ADMINISTRATIF
+  }
+  enum TypeContrat {
+    CDI
+    CDD
+    ESSAI
+  }
+  enum TypeDocument {
+    PERMIS
+    FIMC
+    VISITE_MEDICALE
+  }
+  enum StatutConformite {
+    EXPIRE
+    A_RENOUVELER
+    VALIDE
+  }
+  enum TypeConge {
+    PAYE
+    MALADIE
+    EXCEPTIONNEL
+    SANS_SOLDE
+  }
+  enum StatutConge {
+    EN_ATTENTE
+    APPROUVE
+    REFUSE
+  }
+  enum StatutVehicule {
+    EN_SERVICE
+    MAINTENANCE
+    HORS_SERVICE
+  }
+  enum StatutMission {
+    PLANIFIEE
+    EN_COURS
+    LIVREE
+    FACTUREE
+    ANNULEE
+  }
+  enum StatutBonCarburant {
+    VALIDE
+    EN_ATTENTE_RECU
+  }
+  enum TypeIncident {
+    PANNE
+    ACCIDENT
+    RETARD
+    AUTRE
+  }
+  enum GraviteIncident {
+    FAIBLE
+    MOYENNE
+    URGENTE
+  }
+  enum StatutIncident {
+    OUVERT
+    RESOLU
+  }
+  enum StatutFacture {
+    EN_ATTENTE
+    PAYEE
+    ANNULEE
+  }
+  enum ModePaiement {
+    VIREMENT
+    CHEQUE
+    EFFET_DE_COMMERCE
+  }
+  enum TypeDepense {
+    CARBURANT
+    PEAGE
+    REPAS
+    HEBERGEMENT
+    AUTRE
+  }
+  enum StatutDepense {
+    EN_ATTENTE
+    VALIDEE
+    REFUSEE
+  }
+  enum ModePaiementSalaire {
+    VIREMENT
+    CHEQUE
+    ESPECES
+  }
+  enum StatutPaie {
+    EN_ATTENTE
+    VALIDEE
+    PAYEE
+  }
+}
+
+' --- Associations (par identifiant), avec multiplicités
+Employe "0..1" --> "0..1" Utilisateur : utilisateurId
+DocumentConformite "*" --> "1" Employe : employeId
+DemandeConge "*" --> "1" Employe : employeId
+Mission "*" --> "1" Client : clientId
+Mission "*" --> "1" Vehicule : vehiculeId
+Mission "*" --> "1" Employe : chauffeurId
+BonCarburant "*" --> "1" Mission : missionId
+BonCarburant "*" --> "1" Vehicule : vehiculeId
+BonCarburant "*" --> "1" Employe : chauffeurId
+Incident "*" --> "1" Mission : missionId
+Facture "0..1" --> "1" Mission : missionId
+Facture "*" --> "1" Client : clientId
+Paiement "0..1" --> "1" Facture : factureId
+Depense "*" --> "1" Mission : missionId
+Depense "*" --> "1" Employe : chauffeurId
+Paie "*" --> "1" Employe : employeId
+
+note bottom of DocumentConformite
+  Le statut (StatutConformite) n'est pas stocké :
+  ConformiteService le calcule à partir de dateExpiration.
+end note
+note bottom of Facture
+  Une seule facture par mission (mission_id UNIQUE),
+  uniquement pour une mission LIVREE ; TVA 14 %.
+end note
+note bottom of EvenementAudit
+  « utilisateur » est un texte (l'auteur de l'action
+  au moment où elle a lieu), pas un lien vers Utilisateur.
+end note
+@enduml

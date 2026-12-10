@@ -24,4 +24,13 @@ public interface MissionDao extends CrudDao<Mission, Long> {
 
     /** Ids of the vehicles currently on an EN_COURS mission (one id even if data is inconsistent). */
     Set<Long> findVehiculesEnMission();
+
+    /**
+     * Inside a {@link UniteDeTravail}: blocks other users from booking this vehicle or this driver until the
+     * unit ends (#80). Call it FIRST in the unit, before reading any mission, so the overlap check sees a
+     * mission another user saved just before. A null id is skipped (the service refuses it right after).
+     * Memory needs nothing here: {@link UniteDeTravail#verrouLocal()} already runs units one at a time.
+     */
+    default void verrouillerRessources(Long vehiculeId, Long chauffeurId) {
+    }
 }

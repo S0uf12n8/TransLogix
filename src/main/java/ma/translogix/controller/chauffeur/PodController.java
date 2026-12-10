@@ -151,8 +151,6 @@ public class PodController {
             return;
         }
 
-        ctx.addNotification("mission", "Preuve de livraison transmise",
-                ref + " · reçue par " + receiver + " (" + qty + " palette(s)).", null, ref, null);
         entries.add(0, new PodEntry(selection == null ? ref : selection,
                 "Reçu par " + receiver + " · " + qty + " palette(s) · " + heure));
         rebuildPodList();

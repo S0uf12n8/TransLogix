@@ -26,6 +26,7 @@
             <Label text="Suivi des factures de transport et des r&#232;glements." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Exporter" onAction="#exporter" styleClass="btn-secondary" minWidth="-Infinity"/>
         <Button fx:id="boutonNouvelle" text="Nouvelle facture" onAction="#nouvelle" styleClass="btn-primary">
             <graphic>
                 <SVGPath content="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" styleClass="btn-icon-white"/>
@@ -86,15 +87,15 @@
                 <Label text="Aucune facture ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="colNumero" text="R&#201;F&#201;RENCE" prefWidth="135" minWidth="130"/>
-                <TableColumn fx:id="colClient" text="CLIENT" prefWidth="170" minWidth="130"/>
-                <TableColumn fx:id="colEmission" text="DATE &#201;MISSION" prefWidth="100" minWidth="90"/>
-                <TableColumn fx:id="colEcheance" text="&#201;CH&#201;ANCE" prefWidth="95" minWidth="85"/>
-                <TableColumn fx:id="colHt" text="MONTANT HT" prefWidth="115" minWidth="100"/>
-                <TableColumn fx:id="colTva" text="TVA (14%)" prefWidth="100" minWidth="90"/>
-                <TableColumn fx:id="colTtc" text="MONTANT TTC" prefWidth="120" minWidth="105"/>
-                <TableColumn fx:id="colStatut" text="STATUT" prefWidth="105" minWidth="95"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="135" minWidth="120" sortable="false"/>
+                <TableColumn fx:id="colNumero" text="R&#201;F&#201;RENCE" prefWidth="120" minWidth="115"/>
+                <TableColumn fx:id="colClient" text="CLIENT" prefWidth="140" minWidth="110"/>
+                <TableColumn fx:id="colEmission" text="DATE &#201;MISSION" prefWidth="95" minWidth="90"/>
+                <TableColumn fx:id="colEcheance" text="&#201;CH&#201;ANCE" prefWidth="90" minWidth="85"/>
+                <TableColumn fx:id="colHt" text="MONTANT HT" prefWidth="115" minWidth="110"/>
+                <TableColumn fx:id="colTva" text="TVA (14%)" prefWidth="105" minWidth="100"/>
+                <TableColumn fx:id="colTtc" text="MONTANT TTC" prefWidth="125" minWidth="120"/>
+                <TableColumn fx:id="colStatut" text="STATUT" prefWidth="100" minWidth="95"/>
+                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="145" minWidth="145" sortable="false"/>
             </columns>
         </TableView>
     </VBox>

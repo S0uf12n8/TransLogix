@@ -26,16 +26,20 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.ExportRapport;
 import ma.translogix.controller.common.GraphiqueInteractif;
+import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.SelectionGraphique;
 import ma.translogix.model.Client;
 import ma.translogix.model.ModePaiement;
+import ma.translogix.service.Rapport;
 import ma.translogix.service.TresorerieService;
 import ma.translogix.service.TresorerieService.CritereTresorerie;
 import ma.translogix.service.TresorerieService.Encaissement;
 import ma.translogix.service.TresorerieService.LigneStatut;
 import ma.translogix.service.TresorerieService.Tresorerie;
 import ma.translogix.util.Formats;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.Recherche;
 import ma.translogix.util.ValidationException;
@@ -273,5 +277,21 @@ public class TresorerieController {
         Dialogues.info("Bilan complet",
                 "Le bilan complet nécessite les dépenses et la paie. Ces flux ne sont pas encore consolidés : "
                         + "aucun solde n'est affiché pour éviter un chiffre inventé.");
+    }
+
+    /**
+     * "Exporter": the payment history shown right now (filters, chart month and sort applied), as print/PDF or
+     * CSV, with the columns of the admin "Règlements clients" report. An empty table gives the header only.
+     */
+    @FXML
+    private void exporter() {
+        try {
+            Rapport rapport = AppContext.rapportService().encaissements(List.copyOf(table.getItems()));
+            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
+                    List.of("Encaissements affichés à l'écran (filtres, mois du graphique et tri appliqués)."),
+                    false), table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
     }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.DialogPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Read-only details of one account ("Voir" link, right-click or double-click on a row of the users table).
+     Buttons (Fermer / Mot de passe / Modifier) are added by UtilisateursController. -->
+<DialogPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="ma.translogix.controller.admin.UtilisateurFicheController"
+            stylesheets="@../../css/app.css"
+            prefWidth="480" styleClass="form-dialog">
+    <header>
+        <VBox spacing="4" styleClass="form-dialog-header">
+            <Label text="FICHE UTILISATEUR" styleClass="eyebrow"/>
+            <Label fx:id="titre" text="—" styleClass="dialog-title"/>
+            <Label fx:id="description" text="—" wrapText="true" styleClass="muted"/>
+        </VBox>
+    </header>
+    <content>
+        <VBox spacing="14">
+            <GridPane hgap="16" vgap="12">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="140" prefWidth="140"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="R&#244;le" styleClass="form-label" GridPane.rowIndex="0"/>
+                <Label fx:id="role" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Statut" styleClass="form-label" GridPane.rowIndex="1"/>
+                <Label fx:id="statut" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Email" styleClass="form-label" GridPane.rowIndex="2"/>
+                <Label fx:id="email" wrapText="true" styleClass="cell-normal" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Derni&#232;re connexion" styleClass="form-label" GridPane.rowIndex="3"/>
+                <Label fx:id="derniereConnexion" wrapText="true" styleClass="cell-normal" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Fiche employ&#233; (RH)" styleClass="form-label" GridPane.rowIndex="4"/>
+                <Label fx:id="employe" wrapText="true" styleClass="cell-normal" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <Label text="Date d'embauche" styleClass="form-label" GridPane.rowIndex="5"/>
+                <Label fx:id="dateEmbauche" styleClass="cell-normal" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+            </GridPane>
+            <Label text="Le mot de passe n'est jamais affich&#233; : seule son empreinte (hachage) est conserv&#233;e. Pour en d&#233;finir un nouveau, utilisez le bouton &#171; Mot de passe &#187;." wrapText="true" minHeight="-Infinity" styleClass="form-note"/>
+        </VBox>
+    </content>
+</DialogPane>

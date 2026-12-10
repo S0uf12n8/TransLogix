@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -14,6 +15,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -31,13 +33,19 @@ import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.IconesAction;
+import ma.translogix.controller.common.IconesAction.Icone;
+import ma.translogix.controller.common.ExportRapport;
+import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.dao.CritereFacture;
 import ma.translogix.model.Client;
 import ma.translogix.model.Facture;
 import ma.translogix.model.StatutFacture;
 import ma.translogix.service.ClientService;
 import ma.translogix.service.FactureService;
+import ma.translogix.service.Rapport;
 import ma.translogix.util.Formats;
+import ma.translogix.util.MessagesErreur;
 import ma.translogix.util.Navigator;
 import ma.translogix.util.ValidationException;
 
@@ -102,32 +110,33 @@ public class FacturesController {
         colStatut.setCellFactory(col -> ComptableUi.badge(ComptableUi::classeStatut));
         colActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colActions.setCellFactory(col -> new TableCell<>() {
-            private final Button regler = new Button("Régler");
-            private final Button annuler = new Button("Annuler");
-            private final HBox boutons = new HBox(6, regler, annuler);
+            private final Button voir = IconesAction.bouton(Icone.VOIR, "Voir le détail",
+                    () -> voirDetails(getItem()));
+            private final Button imprimer = IconesAction.bouton(Icone.IMPRIMER, "Imprimer la facture (PDF)",
+                    () -> imprimer(getItem()));
+            private final Button regler = IconesAction.bouton(Icone.REGLER, "Enregistrer le règlement",
+                    () -> regler(getItem()));
+            private final Button annuler = IconesAction.bouton(Icone.ANNULER, "Annuler la facture",
+                    () -> annuler(getItem()));
+            private final HBox boutons = new HBox(2, voir, imprimer, regler, annuler);
 
             {
-                regler.getStyleClass().add("link-orange");
-                annuler.getStyleClass().add("link-red");
-                for (Button b : new Button[] {regler, annuler}) {
-                    b.setMinWidth(Region.USE_PREF_SIZE); // never "Ré..." or "Ann..."
-                }
-                regler.setOnAction(e -> regler(getItem()));
-                annuler.setOnAction(e -> annuler(getItem()));
+                boutons.setAlignment(Pos.CENTER_LEFT);
             }
 
             @Override
             protected void updateItem(Facture f, boolean empty) {
                 super.updateItem(f, empty);
                 setText(null);
-                // Only an unpaid invoice can be paid or cancelled; the Gérant's view is read-only.
+                // Every invoice can be printed. Only an unpaid one can be paid or cancelled; the Gérant's view is
+                // read-only.
                 boolean modifiable = !empty && f != null && f.getStatut() == StatutFacture.EN_ATTENTE
                         && !ComptableUi.lectureSeule();
                 regler.setVisible(modifiable);
                 regler.setManaged(modifiable);
                 annuler.setVisible(modifiable);
                 annuler.setManaged(modifiable);
-                setGraphic(!empty && modifiable ? boutons : null);
+                setGraphic(empty || f == null ? null : boutons);
             }
         });
         table.setRowFactory(tv -> ligneAvecMenu());
@@ -257,13 +266,16 @@ public class FacturesController {
     private TableRow<Facture> ligneAvecMenu() {
         TableRow<Facture> ligne = new TableRow<>();
         MenuItem details = new MenuItem("Voir détails");
+        MenuItem imprimer = new MenuItem("Imprimer la facture…");
         MenuItem regler = new MenuItem("Enregistrer un règlement…");
         MenuItem annuler = new MenuItem("Annuler la facture…");
         annuler.getStyleClass().add("menu-danger");
         details.setOnAction(e -> voirDetails(ligne.getItem()));
+        imprimer.setOnAction(e -> imprimer(ligne.getItem()));
         regler.setOnAction(e -> regler(ligne.getItem()));
         annuler.setOnAction(e -> annuler(ligne.getItem()));
-        ContextMenu menu = new ContextMenu(details, regler, new SeparatorMenuItem(), annuler);
+        SeparatorMenuItem separateur = new SeparatorMenuItem();
+        ContextMenu menu = new ContextMenu(details, imprimer, regler, separateur, annuler);
 
         menu.setOnShowing(e -> {
             Facture f = ligne.getItem();
@@ -271,7 +283,7 @@ public class FacturesController {
                     && !ComptableUi.lectureSeule();
             regler.setVisible(modifiable);
             annuler.setVisible(modifiable);
-            menu.getItems().get(2).setVisible(modifiable); // separator before "Annuler"
+            separateur.setVisible(modifiable); // separator before "Annuler"
         });
         ligne.emptyProperty().addListener((obs, avant, vide) -> ligne.setContextMenu(vide ? null : menu));
         ligne.setOnMouseClicked(e -> {
@@ -307,6 +319,18 @@ public class FacturesController {
                     .append(" · ").append(p.getReference()));
         }
         Dialogues.info("Détail de la facture " + f.getNumero(), texte.toString());
+    }
+
+    /** Preview of the invoice as a printed A4 page, with an "Imprimer / PDF" button. */
+    private void imprimer(Facture facture) {
+        if (facture == null) {
+            return;
+        }
+        try {
+            ImpressionFacture.apercu(factures.document(facture.getId()), table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
     }
 
     /** Asks for confirmation before the irreversible payment recording, then opens the payment dialog. */
@@ -360,5 +384,21 @@ public class FacturesController {
 
     private String client(Facture f) {
         return nomsClients.getOrDefault(f.getClientId(), "—");
+    }
+
+    /**
+     * "Exporter": the invoices shown right now (search, filters and sort applied), as print/PDF or CSV, with the
+     * columns and totals of the admin "Facturation" report. An empty table gives a file with the header only.
+     */
+    @FXML
+    private void exporter() {
+        try {
+            Rapport rapport = AppContext.rapportService().factures(List.copyOf(table.getItems()));
+            ExportRapport.proposer(new ImpressionRapport.Document(rapport,
+                    List.of("Factures affichées à l'écran (recherche, filtres et tri appliqués)."), false),
+                    table.getScene().getWindow());
+        } catch (RuntimeException e) {
+            Dialogues.erreur(MessagesErreur.pourUtilisateur(e));
+        }
     }
 }
