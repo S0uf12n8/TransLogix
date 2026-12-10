@@ -1,7 +1,9 @@
 package ma.translogix.controller.admin;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -41,6 +43,8 @@ public class RapportsController implements Imprimable {
 
     private static final ChoixClient TOUS_LES_CLIENTS = new ChoixClient(null, "Tous les clients");
     private static final String TOUS_LES_STATUTS = "Tous les statuts";
+    /** An amount as RapportService writes it for the CSV: "-17894,74". */
+    private static final Pattern MONTANT = Pattern.compile("-?\\d+,\\d{2}");
 
     private final RapportService service = AppContext.rapportService();
 
@@ -149,17 +153,39 @@ public class RapportsController implements Imprimable {
         titre.setText(r.titre());
         resume.setText(r.resume());
         table.getColumns().clear();
+        boolean[] numeriques = ImpressionRapport.colonnesNumeriques(r);
         for (int i = 0; i < r.entetes().size(); i++) {
             int colonne = i;
-            TableColumn<List<String>, String> col = new TableColumn<>(r.entetes().get(i).toUpperCase());
-            col.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().get(colonne)));
+            boolean nombre = numeriques[i];
+            String entete = r.entetes().get(i);
+            TableColumn<List<String>, String> col = new TableColumn<>(entete.toUpperCase());
+            col.setCellValueFactory(c -> new SimpleStringProperty(affichage(c.getValue().get(colonne), nombre)));
             int plusLong = r.lignes().stream().mapToInt(l -> l.get(colonne).length()).max().orElse(0);
-            col.setPrefWidth(Math.min(320, Math.max(90, Math.max(r.entetes().get(i).length() * 8, plusLong * 8) + 30)));
+            double largeur = Math.min(320, Math.max(90, Math.max(entete.length() * 8, plusLong * 8) + 30));
+            col.setPrefWidth(largeur);
+            // The table shares its width between the columns. A column keeps room for its header and for its
+            // values up to 160 px (long names may shorten, references and amounts stay whole).
+            col.setMinWidth(Math.min(largeur, Math.max(Math.max(70, entete.length() * 7 + 24),
+                    Math.min(160, plusLong * 7 + 24))));
+            if (nombre) {
+                col.getStyleClass().add("col-nombre");
+            }
             table.getColumns().add(col);
         }
         table.setItems(FXCollections.observableArrayList(r.lignes()));
         boutonExport.setDisable(r.lignes().isEmpty());
         boutonImprimer.setDisable(false);
+    }
+
+    /**
+     * Screen only: "17894,74" is shown "17 894,74". The CSV and the copied rows keep the plain number,
+     * which Excel reads as a number.
+     */
+    private static String affichage(String valeur, boolean nombre) {
+        if (!nombre || valeur == null || !MONTANT.matcher(valeur).matches()) {
+            return valeur;
+        }
+        return Formats.montant(new BigDecimal(valeur.replace(',', '.')));
     }
 
     /** null hides the message. An invalid period empties the preview so nothing stale can be exported. */

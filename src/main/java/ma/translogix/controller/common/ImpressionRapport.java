@@ -217,7 +217,8 @@ public final class ImpressionRapport {
     // ------------------------------------------------------------------ helpers
 
     /** A column is right-aligned when every non-empty value looks like a number or an amount. */
-    private static boolean[] colonnesNumeriques(Rapport r) {
+    /** Columns whose every value is a number (amount, count, percentage): right-aligned on paper and on screen. */
+    public static boolean[] colonnesNumeriques(Rapport r) {
         boolean[] resultat = new boolean[r.entetes().size()];
         for (int i = 0; i < resultat.length; i++) {
             int colonne = i;
