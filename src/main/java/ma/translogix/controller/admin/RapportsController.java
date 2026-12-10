@@ -154,23 +154,35 @@ public class RapportsController implements Imprimable {
         resume.setText(r.resume());
         table.getColumns().clear();
         boolean[] numeriques = ImpressionRapport.colonnesNumeriques(r);
+        double[] minimums = new double[r.entetes().size()];
+        double totalMinimums = 0;
         for (int i = 0; i < r.entetes().size(); i++) {
             int colonne = i;
             boolean nombre = numeriques[i];
             String entete = r.entetes().get(i);
             TableColumn<List<String>, String> col = new TableColumn<>(entete.toUpperCase());
             col.setCellValueFactory(c -> new SimpleStringProperty(affichage(c.getValue().get(colonne), nombre)));
-            int plusLong = r.lignes().stream().mapToInt(l -> l.get(colonne).length()).max().orElse(0);
+            int plusLong = r.lignes().stream().map(l -> affichage(l.get(colonne), nombre))
+                    .mapToInt(v -> v == null ? 0 : v.length()).max().orElse(0);
             double largeur = Math.min(320, Math.max(90, Math.max(entete.length() * 8, plusLong * 8) + 30));
             col.setPrefWidth(largeur);
-            // The table shares its width between the columns. A column keeps room for its header and for its
-            // values up to 160 px (long names may shorten, references and amounts stay whole).
-            col.setMinWidth(Math.min(largeur, Math.max(Math.max(70, entete.length() * 7 + 24),
-                    Math.min(160, plusLong * 7 + 24))));
+            // Room for the header (10 px bold capitals) and for the values up to 150 px: long names may
+            // shorten, references and amounts stay whole.
+            minimums[i] = Math.min(largeur, Math.max(Math.max(70, entete.length() * 6.7 + 24),
+                    Math.min(150, plusLong * 7 + 24)));
+            totalMinimums += minimums[i];
             if (nombre) {
                 col.getStyleClass().add("col-nombre");
             }
             table.getColumns().add(col);
+        }
+        // The table shares its width between the columns and never scrolls sideways: when the minimums need
+        // more room than the table has (wide reports), they shrink together. The CSV and the print keep every
+        // value whole. 18 px stay free for a vertical scroll bar; 918 px is the width at 1280 px before layout.
+        double place = table.getWidth() > 0 ? table.getWidth() - 18 : 918;
+        double echelle = totalMinimums > place ? place / totalMinimums : 1;
+        for (int i = 0; i < minimums.length; i++) {
+            table.getColumns().get(i).setMinWidth(Math.floor(minimums[i] * echelle));
         }
         table.setItems(FXCollections.observableArrayList(r.lignes()));
         boutonExport.setDisable(r.lignes().isEmpty());
