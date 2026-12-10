@@ -267,7 +267,7 @@ public final class AppContext {
         Employe amrani = employeOuCree("Amrani", "Youssef", "ZZ-000103", "900000103", Poste.CHAUFFEUR,
                 TypeContrat.CDD, LocalDate.of(2020, 1, 10));
         Employe bouazzaoui = employeOuCree("Bouazzaoui", "Karima", "ZZ-000104", "900000104",
-                Poste.ADMINISTRATIF, TypeContrat.CDI, LocalDate.of(2023, 2, 1));
+                Poste.ADMIN, TypeContrat.CDI, LocalDate.of(2023, 2, 1));
 
         CONFORMITE_SERVICE.renouveler(bennani.getId(), TypeDocument.PERMIS, "PRM-883920", "EC", aujourdhui.plusYears(2));
         CONFORMITE_SERVICE.renouveler(bennani.getId(), TypeDocument.FIMC, "FIMC-20931", null, aujourdhui.plusMonths(20));

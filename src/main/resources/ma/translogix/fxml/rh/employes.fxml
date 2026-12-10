@@ -38,7 +38,7 @@
             <Label fx:id="valeurChauffeurs" text="0" styleClass="kpi-value"/>
         </VBox>
         <VBox styleClass="card, stat-card" HBox.hgrow="ALWAYS" spacing="6">
-            <Label text="Personnel Administratif &amp; D&#233;p&#244;t" styleClass="kpi-title"/>
+            <Label text="Personnel s&#233;dentaire" styleClass="kpi-title"/>
             <Label fx:id="valeurAdministratif" text="0" styleClass="kpi-value,value-orange"/>
         </VBox>
         <VBox styleClass="card, stat-card" HBox.hgrow="ALWAYS" spacing="6">

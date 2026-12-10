@@ -57,6 +57,13 @@ public abstract class EmployeDaoContrat {
     }
 
     @Test
+    void saveRelitUnPosteDeLaListeDisponible() {
+        Employe cree = dao.save(employe("MAT-TEST-014", "PosteFictif", "ZZ-TEST-014", Poste.COMPTABLE));
+
+        assertEquals(Poste.COMPTABLE, dao.findById(cree.getId()).orElseThrow().getPoste());
+    }
+
+    @Test
     void idsDistinctsEtFindAllRenvoieTout() {
         dao.save(employe("MAT-TEST-002", "AlamiFictif", "ZZ-TEST-002", Poste.CHAUFFEUR));
         dao.save(employe("MAT-TEST-003", "BennaniFictif", "ZZ-TEST-003", Poste.ADMINISTRATIF));
