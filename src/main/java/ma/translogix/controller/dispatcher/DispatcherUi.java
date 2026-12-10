@@ -27,6 +27,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.dao.DonneesException;
 import ma.translogix.model.StatutMission;
@@ -44,7 +45,7 @@ import ma.translogix.util.ValidationException;
 final class DispatcherUi {
 
     /** Message of every Iteration 3 action (incidents, fuel vouchers, export). */
-    static final String PAS_ENCORE_LIVRE = "Module pas encore livré (itération 3).";
+    static final String PAS_ENCORE_LIVRE = "Cette fonction n'est pas disponible dans cette version.";
 
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -75,7 +76,7 @@ final class DispatcherUi {
     }
 
     static void pasEncoreLivre() {
-        Dialogues.info("Pas encore livré", PAS_ENCORE_LIVRE);
+        Dialogues.info("Non disponible", PAS_ENCORE_LIVRE);
     }
 
     /**
@@ -215,15 +216,9 @@ final class DispatcherUi {
         return prefixe + " " + heure(moment);
     }
 
-    /** Badge colours of dispatcher.html: planned blue, in progress amber, delivered green, invoiced purple. */
+    /** Planned blue, in progress amber, delivered green, invoiced purple: the same colours in every role. */
     static String classeStatut(StatutMission statut) {
-        return switch (statut) {
-            case PLANIFIEE -> "badge-blue";
-            case EN_COURS -> "badge-amber";
-            case LIVREE -> "badge-green";
-            case FACTUREE -> "badge-purple";
-            case ANNULEE -> "badge-gray";
-        };
+        return CouleursGraphique.mission(statut).badge();
     }
 
     static String classeStatut(StatutVehicule statut) {
@@ -300,7 +295,7 @@ final class DispatcherUi {
     /** ACTIONS cell: the link buttons the row allows (none in the Gérant's read-only view). */
     static <S> TableCell<S, S> liens(Function<S, List<Lien>> liensPour) {
         return new TableCell<>() {
-            private final HBox boite = new HBox(12);
+            private final HBox boite = new HBox(8);
 
             {
                 boite.setAlignment(Pos.CENTER_LEFT);

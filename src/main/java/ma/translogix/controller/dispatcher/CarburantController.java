@@ -16,6 +16,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.BonCarburant;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
@@ -64,6 +65,8 @@ public class CarburantController {
                 filtres.setPredicate(l -> Recherche.correspond(requete, l.bon().getReference(), l.mission(),
                         l.chauffeur(), l.camion(), l.bon().getStation())));
         table.setItems(filtres);
+        TableVide.installer(table, donnees, "Aucun bon émis pour l'instant : utilisez « Émettre un bon ».",
+                "Aucun bon ne correspond à la recherche.");
 
         if (DispatcherUi.lectureSeule()) {
             DispatcherUi.masquer(boutonEmettre);

@@ -2,14 +2,15 @@ package ma.translogix.controller.dispatcher;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -27,20 +28,26 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.Dialogues;
 import ma.translogix.controller.common.ExportRapport;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.controller.common.ImpressionRapport;
 import ma.translogix.controller.common.Imprimable;
 import ma.translogix.controller.common.SelectionGraphique;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.dao.CritereMission;
 import ma.translogix.model.Client;
 import ma.translogix.model.Employe;
+import ma.translogix.model.GraviteIncident;
+import ma.translogix.model.Incident;
 import ma.translogix.model.Mission;
+import ma.translogix.model.StatutIncident;
 import ma.translogix.model.StatutMission;
 import ma.translogix.model.StatutVehicule;
 import ma.translogix.model.Vehicule;
 import ma.translogix.service.FiltreRapport;
+import ma.translogix.service.IncidentService;
 import ma.translogix.service.MissionService;
 import ma.translogix.service.Rapport;
 import ma.translogix.service.RapportService;
@@ -56,18 +63,22 @@ public class MissionsController implements Imprimable {
 
     @FXML private Button boutonNouvelle;
     @FXML private Label valeurEnCours;
+    @FXML private Label uniteEnCours;
     @FXML private Label piedEnCours;
     @FXML private Label valeurDispo;
     @FXML private Label totalVehicules;
     @FXML private ProgressBar progressionDispo;
+    @FXML private Label valeurPlanifiees;
+    @FXML private Label piedPlanifiees;
+    @FXML private Label valeurIncidents;
+    @FXML private Label piedIncidents;
     @FXML private TextField recherche;
     @FXML private TextField filtreChauffeur;
     @FXML private TextField filtreVille;
     @FXML private TableView<Ligne> table;
-    @FXML private TableColumn<Ligne, String> colReference;
+    @FXML private TableColumn<Ligne, Ligne> colReference;
     @FXML private TableColumn<Ligne, Ligne> colChauffeur;
     @FXML private TableColumn<Ligne, Ligne> colItineraire;
-    @FXML private TableColumn<Ligne, String> colCargaison;
     @FXML private TableColumn<Ligne, Ligne> colEta;
     @FXML private TableColumn<Ligne, Ligne> colStatut;
     @FXML private TableColumn<Ligne, Ligne> colActions;
@@ -79,6 +90,7 @@ public class MissionsController implements Imprimable {
     private static final String PAGE = "dispatcher/missions.fxml";
 
     private final MissionService service = AppContext.missionService();
+    private final IncidentService incidents = AppContext.incidentService();
     private final ObservableList<Ligne> donnees = FXCollections.observableArrayList();
     /** Status label chosen on the chart (or given by the dashboard): the table shows only those missions. */
     private final SelectionGraphique<String> selectionStatut = new SelectionGraphique<>();
@@ -86,18 +98,20 @@ public class MissionsController implements Imprimable {
     private Map<Long, Employe> employes = Map.of();
     private Map<Long, Client> clients = Map.of();
     private List<Mission> missionsChargees = List.of();
+    private List<Incident> incidentsCharges = List.of();
     private long totalMissions;
 
     @FXML
     private void initialize() {
-        colReference.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().mission().getReference()));
-        colReference.setCellFactory(col -> DispatcherUi.texte("cell-strong"));
+        // The cargo is the second line of the mission: one column less, so the table fits a 1280 px window.
+        colReference.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
+        colReference.setCellFactory(col -> DispatcherUi.doubleLigne(l -> l.mission().getReference(),
+                l -> cargaison(l.mission())));
+        colReference.setComparator(Comparator.comparing(l -> l.mission().getReference()));
         colChauffeur.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colChauffeur.setCellFactory(col -> DispatcherUi.doubleLigne(Ligne::chauffeur, Ligne::vehicule));
         colItineraire.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colItineraire.setCellFactory(col -> DispatcherUi.doubleLigne(l -> l.mission().getItineraire(), Ligne::client));
-        colCargaison.setCellValueFactory(c -> new SimpleStringProperty(cargaison(c.getValue().mission())));
-        colCargaison.setCellFactory(col -> DispatcherUi.texte("cell-normal"));
         colEta.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colEta.setCellFactory(col -> DispatcherUi.doubleLigne(
                 l -> DispatcherUi.momentRelatif(l.mission().getDateFin(), LocalDate.now()),
@@ -164,15 +178,18 @@ public class MissionsController implements Imprimable {
         Mission m = l.mission();
         List<DispatcherUi.Lien> liens = new ArrayList<>();
         if (m.getStatut() == StatutMission.PLANIFIEE) {
-            liens.add(new DispatcherUi.Lien("Éditer", "link-blue", () -> ouvrirFormulaire(m)));
+            liens.add(new DispatcherUi.Lien("Modifier", "link-blue", () -> ouvrirFormulaire(m)));
             liens.add(new DispatcherUi.Lien("Démarrer", "link-orange", () -> changer(() -> service.demarrer(m.getId()))));
         }
         if (m.getStatut() == StatutMission.EN_COURS) {
-            liens.add(new DispatcherUi.Lien("Livrée", "link-green", () -> changer(() -> service.livrer(m.getId()))));
+            liens.add(new DispatcherUi.Lien("Livrer", "link-green", () -> changer(() -> service.livrer(m.getId()))));
         }
-        liens.add(new DispatcherUi.Lien("Modifier statut", "link-blue", () -> modifierStatut(m)));
         if (m.getStatut() == StatutMission.PLANIFIEE || m.getStatut() == StatutMission.EN_COURS) {
             liens.add(new DispatcherUi.Lien("Annuler", "link-red", () -> annuler(m)));
+        } else {
+            // Planned and in-progress rows already link every allowed change; the right-click menu keeps
+            // "Modifier statut" on every row.
+            liens.add(new DispatcherUi.Lien("Modifier statut", "link-blue", () -> modifierStatut(m)));
         }
         return liens;
     }
@@ -286,6 +303,10 @@ public class MissionsController implements Imprimable {
             valeurDispo.setText("—");
             totalVehicules.setText("");
             progressionDispo.setProgress(0);
+            valeurPlanifiees.setText("—");
+            piedPlanifiees.setText("Données indisponibles");
+            valeurIncidents.setText("—");
+            piedIncidents.setText("Données indisponibles");
             graphiqueStatuts.getData().clear();
             sousTitreStatuts.setText("Données indisponibles");
         }
@@ -299,6 +320,7 @@ public class MissionsController implements Imprimable {
         clients = AppContext.clientService().lister().stream()
                 .collect(Collectors.toMap(Client::getId, Function.identity()));
         missionsChargees = service.lister();
+        incidentsCharges = incidents.lister();
         mettreAJourIndicateurs();
         remplirGraphiqueStatuts();
         appliquerRecherche();
@@ -316,6 +338,8 @@ public class MissionsController implements Imprimable {
         donnees.setAll(missions.stream()
                 .filter(m -> statut == null || m.getStatut().getLibelle().equals(statut))
                 .map(this::ligne).toList());
+        TableVide.afficher(table, missionsChargees.isEmpty(), "Aucune mission pour l'instant : créez-la avec « Nouvelle affectation ».",
+                "Aucune mission ne correspond à la recherche.");
         table.refresh();
     }
 
@@ -327,10 +351,27 @@ public class MissionsController implements Imprimable {
 
     private void mettreAJourIndicateurs() {
         long enCours = missionsChargees.stream().filter(m -> m.getStatut() == StatutMission.EN_COURS).count();
-        long planifiees = missionsChargees.stream().filter(m -> m.getStatut() == StatutMission.PLANIFIEE).count();
+        long livrees = missionsChargees.stream().filter(m -> m.getStatut() == StatutMission.LIVREE).count();
         valeurEnCours.setText(String.valueOf(enCours));
-        piedEnCours.setText(planifiees == 0 ? "Aucune mission planifiée"
-                : planifiees + (planifiees > 1 ? " missions planifiées" : " mission planifiée"));
+        uniteEnCours.setText(enCours > 1 ? "camions" : "camion");
+        piedEnCours.setText(livrees == 0 ? "Aucune mission livrée"
+                : livrees + (livrees > 1 ? " missions livrées" : " mission livrée"));
+
+        List<Mission> planifiees = missionsChargees.stream()
+                .filter(m -> m.getStatut() == StatutMission.PLANIFIEE).toList();
+        valeurPlanifiees.setText(String.valueOf(planifiees.size()));
+        piedPlanifiees.setText(planifiees.stream().map(Mission::getDateDebut).filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .map(debut -> "Prochain : " + DispatcherUi.momentRelatif(debut, LocalDate.now()))
+                .orElse("Aucune mission planifiée"));
+
+        List<Incident> ouverts = incidentsCharges.stream().filter(i -> i.getStatut() == StatutIncident.OUVERT).toList();
+        long urgents = ouverts.stream().filter(i -> i.getGravite() == GraviteIncident.URGENTE).count();
+        valeurIncidents.setText(String.valueOf(ouverts.size()));
+        piedIncidents.setText(ouverts.isEmpty() ? "Aucun incident ouvert"
+                : urgents == 0 ? "Aucun incident urgent"
+                : urgents + (urgents > 1 ? " incidents urgents" : " incident urgent"));
+        piedIncidents.getStyleClass().setAll(urgents > 0 ? "foot-red" : "foot-muted");
 
         long enService = vehicules.values().stream().filter(v -> v.getStatut() == StatutVehicule.EN_SERVICE).count();
         long occupes = missionsChargees.stream().filter(m -> m.getStatut() == StatutMission.EN_COURS)
@@ -355,8 +396,13 @@ public class MissionsController implements Imprimable {
             long nombre = partie.nombre();
             String detail = partie.libelle() + " : " + nombre + " mission(s)";
             GraphiqueInteractif.selectionnable(point.nodeProperty(), detail, partie.libelle(), selectionStatut);
+            CouleursGraphique.colorer(point.nodeProperty(), CouleursGraphique.mission(partie.libelle()));
         }
-        axeStatuts.setTickUnit(1);
+        // Whole missions only: the axis starts at 0, one tick per mission, a little room above the tallest bar.
+        long max = parties.stream().mapToLong(MissionService.Part::nombre).max().orElse(0);
+        double unite = max <= 10 ? 1 : Math.ceil(max / 5.0);
+        axeStatuts.setUpperBound(Math.max(unite, Math.ceil((max + 1) / unite) * unite));
+        axeStatuts.setTickUnit(unite);
         axeStatuts.setTickLabelFormatter(new NumberAxis.DefaultFormatter(axeStatuts) {
             @Override
             public String toString(Number valeur) {
@@ -370,7 +416,8 @@ public class MissionsController implements Imprimable {
     /** Says when the table is filtered: the dashboard may ask for a status this chart does not draw. */
     private void afficherSousTitre() {
         String statut = selectionStatut.getValeur();
-        sousTitreStatuts.setText(totalMissions + (totalMissions > 1 ? " missions" : " mission") + " · cycle de vie"
+        sousTitreStatuts.setText(totalMissions + (totalMissions > 1 ? " missions" : " mission")
+                + " · planifiées, en cours, livrées"
                 + (statut == null ? "" : " · tableau filtré : " + statut));
     }
 

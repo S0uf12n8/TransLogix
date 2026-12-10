@@ -17,8 +17,8 @@
 <?import javafx.scene.shape.SVGPath?>
 
 <!-- "Ordres & Trajets" (dispatcher.html active-orders, issue [H5]). Layout, wording and column order from
-     Hamid's OrdersView.fxml. Missions, vehicles and drivers are real (MissionService, in memory);
-     "En attente de quai" and "Alertes Retard / Incidents" stay DÉMO (incidents arrive in Iteration 3). -->
+     Hamid's OrdersView.fxml. Every card is computed: missions and vehicles from MissionService and
+     VehiculeService, open incidents from IncidentService. -->
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="ma.translogix.controller.dispatcher.MissionsController"
       stylesheets="@../../css/app.css"
@@ -27,7 +27,7 @@
     <HBox alignment="BOTTOM_LEFT" spacing="12">
         <VBox spacing="6">
             <Label text="SUIVI OP&#201;RATIONNEL" styleClass="eyebrow"/>
-            <Label text="Tableau de Dispatching" styleClass="section-heading"/>
+            <Label text="Tableau de dispatching" styleClass="section-heading"/>
             <Label text="Gestion en temps r&#233;el des d&#233;parts, livraisons et affectations." styleClass="muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
@@ -51,9 +51,9 @@
             <Label text="Missions en cours" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
                 <Label fx:id="valeurEnCours" text="0" styleClass="kpi-value"/>
-                <Label text="camions" styleClass="kpi-unit"/>
+                <Label fx:id="uniteEnCours" text="camions" styleClass="kpi-unit"/>
             </HBox>
-            <Label fx:id="piedEnCours" text="&#8212;" styleClass="foot-blue"/>
+            <Label fx:id="piedEnCours" text="&#8212;" styleClass="foot-muted"/>
         </VBox>
 
         <VBox styleClass="card, stat-card" spacing="10" GridPane.columnIndex="1">
@@ -67,34 +67,28 @@
         </VBox>
 
         <VBox styleClass="card, stat-card" spacing="10" GridPane.columnIndex="2">
-            <HBox spacing="6" alignment="CENTER_LEFT">
-                <Label text="En attente de quai" styleClass="kpi-title"/>
-                <Label text="D&#201;MO" styleClass="chip-demo"/>
-            </HBox>
+            <Label text="Missions planifi&#233;es" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
-                <Label text="4" styleClass="kpi-value"/>
-                <Label text="chargements" styleClass="kpi-unit"/>
+                <Label fx:id="valeurPlanifiees" text="0" styleClass="kpi-value"/>
+                <Label text="&#224; d&#233;marrer" styleClass="kpi-unit"/>
             </HBox>
-            <Label text="Port de Casablanca" styleClass="foot-amber"/>
+            <Label fx:id="piedPlanifiees" text="&#8212;" styleClass="foot-blue"/>
         </VBox>
 
         <VBox styleClass="card, stat-card" spacing="10" GridPane.columnIndex="3">
-            <HBox spacing="6" alignment="CENTER_LEFT">
-                <Label text="Alertes Retard / Incidents" styleClass="kpi-title"/>
-                <Label text="D&#201;MO" styleClass="chip-demo"/>
-            </HBox>
+            <Label text="Incidents ouverts" styleClass="kpi-title"/>
             <HBox alignment="BASELINE_LEFT" spacing="6">
-                <Label text="2" styleClass="kpi-value"/>
+                <Label fx:id="valeurIncidents" text="0" styleClass="kpi-value"/>
                 <Label text="cas" styleClass="kpi-unit"/>
             </HBox>
-            <Label text="1 panne mineure + 1 retard" styleClass="foot-red"/>
+            <Label fx:id="piedIncidents" text="&#8212;" styleClass="foot-muted"/>
         </VBox>
     </GridPane>
 
     <VBox styleClass="panel">
         <HBox styleClass="panel-header" alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="3">
-                <Label text="Ordres de Transport Actifs" styleClass="panel-title"/>
+                <Label text="Ordres de transport actifs" styleClass="panel-title"/>
                 <Label text="Consultez et modifiez les missions programm&#233;es" styleClass="panel-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
@@ -115,17 +109,14 @@
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
-            <placeholder>
-                <Label text="Aucune mission ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
-            </placeholder>
             <columns>
-                <TableColumn fx:id="colReference" text="R&#201;F. MISSION" prefWidth="90" minWidth="85"/>
-                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR &amp; CAMION" prefWidth="170" minWidth="155" sortable="false"/>
-                <TableColumn fx:id="colItineraire" text="ITIN&#201;RAIRE" prefWidth="175" minWidth="155" sortable="false"/>
-                <TableColumn fx:id="colCargaison" text="CARGAISON" prefWidth="135" minWidth="115" sortable="false"/>
-                <TableColumn fx:id="colEta" text="ETA / ARRIV&#201;E PR&#201;V." prefWidth="140" minWidth="135" sortable="false"/>
+                <!-- Minimum widths add up to 875 px: the whole table fits a 1280 px wide window. -->
+                <TableColumn fx:id="colReference" text="MISSION" prefWidth="125" minWidth="115"/>
+                <TableColumn fx:id="colChauffeur" text="CHAUFFEUR &amp; CAMION" prefWidth="155" minWidth="150" sortable="false"/>
+                <TableColumn fx:id="colItineraire" text="ITIN&#201;RAIRE" prefWidth="175" minWidth="160" sortable="false"/>
+                <TableColumn fx:id="colEta" text="ARRIV&#201;E PR&#201;VUE" prefWidth="155" minWidth="145" sortable="false"/>
                 <TableColumn fx:id="colStatut" text="STATUT" prefWidth="100" minWidth="95" sortable="false"/>
-                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="225" minWidth="225" sortable="false"/>
+                <TableColumn fx:id="colActions" text="ACTIONS" prefWidth="215" minWidth="210" sortable="false"/>
             </columns>
         </TableView>
     </VBox>
@@ -140,7 +131,7 @@
         <BarChart fx:id="graphiqueStatuts" legendVisible="false" animated="false" prefHeight="240"
                   styleClass="dashboard-chart">
             <xAxis><CategoryAxis tickMarkVisible="false"/></xAxis>
-            <yAxis><NumberAxis fx:id="axeStatuts" minorTickVisible="false" tickMarkVisible="false"/></yAxis>
+            <yAxis><NumberAxis fx:id="axeStatuts" minorTickVisible="false" tickMarkVisible="false" autoRanging="false" lowerBound="0"/></yAxis>
         </BarChart>
     </VBox>
 </VBox>

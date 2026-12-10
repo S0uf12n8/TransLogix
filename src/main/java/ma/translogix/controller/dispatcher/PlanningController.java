@@ -72,7 +72,7 @@ public class PlanningController {
         colHeures.setCellFactory(col -> DispatcherUi.texte("cell-normal"));
         colDisponibilite.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colDisponibilite.setCellFactory(col -> DispatcherUi.badge(l -> l.enMission() ? "En mission" : "Disponible",
-                l -> l.enMission() ? "badge-amber" : "badge-green"));
+                l -> l.enMission() ? "badge-blue" : "badge-green")); // same colours as the fleet charts
         colAction.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colAction.setCellFactory(col -> DispatcherUi.liens(l -> List.of(
                 new DispatcherUi.Lien("Assigner trajet", "link-orange", () -> assigner(l.chauffeur())))));
