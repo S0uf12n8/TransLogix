@@ -101,7 +101,7 @@
     -fx-text-fill: #fca5a5;
 }
 .version {
-    -fx-text-fill: #475569;
+    -fx-text-fill: #94a3b8;
     -fx-font-size: 10px;
     -fx-padding: 0 13;
 }
@@ -178,8 +178,9 @@
 }
 
 /* =========================== BUTTONS =========================== */
+/* Darker than the brand orange #f97316 so white text stays readable: 5.2:1 here, 2.8:1 on #f97316 (WCAG AA: 4.5:1). */
 .btn-primary {
-    -fx-background-color: #f97316;
+    -fx-background-color: #c2410c;
     -fx-text-fill: white;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -188,7 +189,7 @@
     -fx-cursor: hand;
 }
 .btn-primary:hover {
-    -fx-background-color: #ea580c;
+    -fx-background-color: #9a3412;
 }
 .btn-secondary {
     -fx-background-color: white;
@@ -426,16 +427,19 @@
 }
 .cell-strong { -fx-font-weight: bold; -fx-text-fill: #1e293b; }
 .cell-normal { -fx-text-fill: #475569; }
-.cell-sub    { -fx-font-size: 10px; -fx-text-fill: #94a3b8; }
+.cell-sub    { -fx-font-size: 11px; -fx-text-fill: #64748b; } /* 4.8:1 on white; #94a3b8 was 2.6:1 */
 .flat-table .table-cell {
     -fx-padding: 0 12;
 }
+/* Numbers right-aligned so thousands and decimals line up (columns with the "col-nombre" style class). */
+.table-view .table-cell.col-nombre { -fx-alignment: center-right; }
+.table-view .column-header.col-nombre .label { -fx-alignment: center-right; }
 .table-row-cell:empty {
     -fx-background-color: white;
     -fx-border-color: transparent;
 }
 .empty-placeholder {
-    -fx-text-fill: #94a3b8;
+    -fx-text-fill: #64748b;
     -fx-font-size: 12px;
     -fx-padding: 24;
 }
@@ -503,7 +507,7 @@
     -fx-padding: 2 6;
     -fx-cursor: hand;
 }
-.link-orange { -fx-text-fill: #ea580c; }
+.link-orange { -fx-text-fill: #c2410c; }
 .link-red    { -fx-text-fill: #b91c1c; }
 .link-orange:hover, .link-red:hover {
     -fx-underline: true;
@@ -531,13 +535,18 @@
 .action-icon:hover { -fx-background-color: #f1f5f9; }
 .action-icon:focused { -fx-background-color: #f1f5f9; -fx-background-insets: 0; }
 .action-svg { -fx-scale-x: 0.8; -fx-scale-y: 0.8; }
-.action-voir .action-svg      { -fx-fill: #2563eb; }
-.action-modifier .action-svg  { -fx-fill: #0d9488; }
-.action-cle .action-svg       { -fx-fill: #7c3aed; }
-.action-statut .action-svg    { -fx-fill: #f59e0b; }
+/* One neutral colour for ordinary actions; colour only where it means something: green = settle a payment,
+   red = delete or cancel. The tooltip names each icon. */
+.action-voir .action-svg,
+.action-modifier .action-svg,
+.action-cle .action-svg,
+.action-statut .action-svg,
 .action-imprimer .action-svg  { -fx-fill: #475569; }
-.action-regler .action-svg    { -fx-fill: #059669; }
-.action-supprimer .action-svg { -fx-fill: #ef4444; }
+.action-icon:hover .action-svg { -fx-fill: #172033; }
+.action-regler .action-svg,
+.action-regler:hover .action-svg    { -fx-fill: #15803d; }
+.action-supprimer .action-svg,
+.action-supprimer:hover .action-svg { -fx-fill: #dc2626; }
 
 /* =========================== SEARCH FIELD =========================== */
 .search-field {
@@ -682,6 +691,24 @@
 .dashboard-chart .default-color2.chart-pie { -fx-pie-color: #16a34a; }
 .dashboard-chart .default-color3.chart-pie { -fx-pie-color: #172033; }
 .dashboard-chart .default-color4.chart-pie { -fx-pie-color: #dc2626; }
+
+/* COULEURS PAR SENS (controller/common/CouleursGraphique): a status keeps the colour of its table badge in
+   every chart, whatever its position. Pseudo-classes, because the charts rewrite the style classes of their
+   bars and slices. JavaFX ranks every style class above any pseudo-class (javafx.css.Match: ids << 8 |
+   classes << 4 | pseudo-classes), so these selectors need three classes to beat ".dashboard-chart
+   .default-color0.chart-pie": .chart and .chart-content (slices, bars) or .chart-legend (legend squares). */
+.chart .chart-content .chart-pie:ton-vert,   .chart .chart-legend .chart-pie:ton-vert   { -fx-pie-color: #16a34a; -fx-background-color: #16a34a; }
+.chart .chart-content .chart-pie:ton-ambre,  .chart .chart-legend .chart-pie:ton-ambre  { -fx-pie-color: #f59e0b; -fx-background-color: #f59e0b; }
+.chart .chart-content .chart-pie:ton-rouge,  .chart .chart-legend .chart-pie:ton-rouge  { -fx-pie-color: #dc2626; -fx-background-color: #dc2626; }
+.chart .chart-content .chart-pie:ton-bleu,   .chart .chart-legend .chart-pie:ton-bleu   { -fx-pie-color: #0284c7; -fx-background-color: #0284c7; }
+.chart .chart-content .chart-pie:ton-violet, .chart .chart-legend .chart-pie:ton-violet { -fx-pie-color: #9333ea; -fx-background-color: #9333ea; }
+.chart .chart-content .chart-pie:ton-gris,   .chart .chart-legend .chart-pie:ton-gris   { -fx-pie-color: #94a3b8; -fx-background-color: #94a3b8; }
+.chart .chart-content .chart-bar:ton-vert   { -fx-bar-fill: #16a34a; }
+.chart .chart-content .chart-bar:ton-ambre  { -fx-bar-fill: #f59e0b; }
+.chart .chart-content .chart-bar:ton-rouge  { -fx-bar-fill: #dc2626; }
+.chart .chart-content .chart-bar:ton-bleu   { -fx-bar-fill: #0284c7; }
+.chart .chart-content .chart-bar:ton-violet { -fx-bar-fill: #9333ea; }
+.chart .chart-content .chart-bar:ton-gris   { -fx-bar-fill: #94a3b8; }
 
 .chart-total {
     -fx-font-size: 12px;
@@ -849,16 +876,6 @@
     -fx-padding: 32 36 32 36;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 40, 0.1, 0, 16);
 }
-.login-logo {
-    -fx-background-color: linear-gradient(to bottom right, #ff6600, #d97706);
-    -fx-background-radius: 16;
-    -fx-effect: dropshadow(gaussian, rgba(255,102,0,0.45), 22, 0.2, 0, 0);
-}
-.login-logo-icon {
-    -fx-fill: white;
-    -fx-scale-x: 1.4;
-    -fx-scale-y: 1.4;
-}
 .login-title {
     -fx-font-size: 26px;
     -fx-font-weight: 900;
@@ -896,7 +913,7 @@
     -fx-padding: 9 12;
 }
 .login-button {
-    -fx-background-color: linear-gradient(to right, #ff6600, #d97706);
+    -fx-background-color: linear-gradient(to right, #c2410c, #b45309); /* white text >= 5:1 */
     -fx-background-radius: 12;
     -fx-text-fill: white;
     -fx-font-size: 13px;

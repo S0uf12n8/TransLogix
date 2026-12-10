@@ -162,14 +162,15 @@
 .footer { -fx-font-size: 10px; -fx-text-fill: #94a3b8; -fx-padding: 28 0 8 0; }
 
 /* ---------- Boutons ---------- */
+/* #c2410c rather than the brand orange #f97316: white text 5.2:1 instead of 2.8:1 (same as app.css). */
 .btn-primary {
-    -fx-background-color: #f97316; -fx-background-radius: 9; -fx-background-insets: 0;
-    -fx-border-color: #f97316; -fx-border-radius: 9; -fx-border-width: 1;
+    -fx-background-color: #c2410c; -fx-background-radius: 9; -fx-background-insets: 0;
+    -fx-border-color: #c2410c; -fx-border-radius: 9; -fx-border-width: 1;
     -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold;
     -fx-padding: 9 13 9 13; -fx-min-height: 38; -fx-cursor: hand; -fx-graphic-text-gap: 8;
 }
 .btn-primary .label { -fx-text-fill: white; }
-.btn-primary:hover, .btn-primary:armed { -fx-background-color: #ea580c; }
+.btn-primary:hover, .btn-primary:armed { -fx-background-color: #9a3412; -fx-border-color: #9a3412; }
 .btn-primary:disabled { -fx-opacity: 0.5; }
 .btn-danger { -fx-background-color: #dc2626; -fx-border-color: #dc2626; }
 .btn-danger:hover, .btn-danger:armed { -fx-background-color: #b91c1c; }
@@ -189,7 +190,7 @@
 
 /* boutons "lien" des tableaux et formulaires */
 .link-btn { -fx-background-color: transparent; -fx-padding: 0; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand; -fx-border-width: 0; }
-.link-orange { -fx-text-fill: #ea580c; }
+.link-orange { -fx-text-fill: #c2410c; }
 .link-slate  { -fx-text-fill: #475569; }
 .link-btn:hover, .link-btn:armed { -fx-underline: false; -fx-opacity: 0.85; }
 
