@@ -43,9 +43,6 @@
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
-            <placeholder>
-                <Label text="Aucun client ne correspond &#224; la recherche." styleClass="empty-placeholder"/>
-            </placeholder>
             <columns>
                 <TableColumn fx:id="colNom" text="CLIENT" prefWidth="180" minWidth="150"/>
                 <TableColumn fx:id="colIce" text="ICE" prefWidth="130" minWidth="125"/>

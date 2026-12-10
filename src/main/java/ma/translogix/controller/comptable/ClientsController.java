@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.model.Client;
 import ma.translogix.service.ClientService;
 import ma.translogix.util.Recherche;
@@ -61,7 +62,7 @@ public class ClientsController {
 
             {
                 boutons.setAlignment(Pos.CENTER_LEFT);
-                modifier.getStyleClass().add("link-orange");
+                modifier.getStyleClass().add("link-blue"); // "Modifier" is blue on every page
                 supprimer.getStyleClass().add("link-red");
                 modifier.setMinWidth(Region.USE_PREF_SIZE);
                 supprimer.setMinWidth(Region.USE_PREF_SIZE);
@@ -84,6 +85,8 @@ public class ClientsController {
         SortedList<Client> tries = new SortedList<>(filtres);
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
+        TableVide.installer(table, donnees, "Aucun client enregistré : ajoutez-le avec « Nouveau client ».",
+                "Aucun client ne correspond à la recherche.");
 
         if (ComptableUi.lectureSeule()) {
             ComptableUi.masquer(boutonNouveau);

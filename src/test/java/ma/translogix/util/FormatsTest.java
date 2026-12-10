@@ -28,6 +28,24 @@ class FormatsTest {
         assertEquals(attendu, Formats.montant(new BigDecimal(valeur)));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "0          | 0",
+        "54385.96   | 54 386",
+        "24000      | 24 000",
+        "1234567.49 | 1 234 567",
+        "0.5        | 1",       // HALF_UP
+        "-89400.4   | -89 400"
+    })
+    void entierArrondiAuDirhamAvecEspaces(String valeur, String attendu) {
+        assertEquals(attendu, Formats.entier(new BigDecimal(valeur)));
+    }
+
+    @Test
+    void entierNullDonneUneChaineVide() {
+        assertEquals("", Formats.entier(null));
+    }
+
     @Test
     void madAjouteLUnite() {
         assertEquals("1 140,00 MAD", Formats.mad(new BigDecimal("1140")));

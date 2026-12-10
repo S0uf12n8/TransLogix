@@ -18,7 +18,7 @@
 <?import javafx.scene.shape.SVGPath?>
 
 <!-- Comptable dashboard (contable.html #tab-compta-dashboard). Content only: the shell provides sidebar + top bar.
-     KPI 1-3 and "Dernières factures émises" are computed from FactureService; "Reçus gazole" is static (DÉMO). -->
+     KPI 1-3 and "Dernières factures émises" are computed from FactureService, KPI 4 from DepenseService. -->
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="ma.translogix.controller.comptable.DashboardController"
       stylesheets="@../../css/app.css"
@@ -52,7 +52,7 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <Label text="Chiffre d'affaires mensuel" styleClass="kpi-title"/>
+                        <Label text="Chiffre d'affaires" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
                             <Label fx:id="valeurChiffre" text="0" styleClass="kpi-value"/>
                             <Label text="MAD HT" styleClass="kpi-unit"/>
@@ -103,19 +103,16 @@
             <VBox spacing="14">
                 <HBox>
                     <VBox spacing="10">
-                        <HBox spacing="6" alignment="CENTER_LEFT">
-                            <Label text="Re&#231;us gazole" styleClass="kpi-title"/>
-                            <Label text="D&#201;MO" styleClass="chip-demo" minWidth="-Infinity"/>
-                        </HBox>
+                        <Label text="D&#233;penses &#224; valider" styleClass="kpi-title"/>
                         <HBox alignment="BASELINE_LEFT" spacing="5">
-                            <Label text="4 850" styleClass="kpi-value"/>
+                            <Label fx:id="valeurDepenses" text="0" styleClass="kpi-value"/>
                             <Label text="MAD" styleClass="kpi-unit"/>
                         </HBox>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <StackPane styleClass="icon-sky"><SVGPath content="M3 22h12 M4 9h10 M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18 M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-0.59-1.42L18 5" styleClass="svg"/></StackPane>
                 </HBox>
-                <Label text="&#9679; 3 re&#231;us &#224; valider" styleClass="foot-amber"/>
+                <Label fx:id="piedDepenses" styleClass="foot-amber"/>
             </VBox>
         </StackPane>
     </GridPane>
@@ -144,12 +141,13 @@
                     <Label text="Aucune facture &#233;mise." styleClass="empty-placeholder"/>
                 </placeholder>
                 <columns>
-                    <TableColumn fx:id="colNumero" text="N&#176; FACTURE" prefWidth="122" minWidth="122" sortable="false"/>
-                    <TableColumn fx:id="colClient" text="CLIENT" prefWidth="150" minWidth="100" sortable="false"/>
+                    <!-- Minimum widths add up to 596 px: the card is about 613 px wide in a 1280 px window. -->
+                    <TableColumn fx:id="colNumero" text="N&#176; FACTURE" prefWidth="115" minWidth="112" sortable="false"/>
+                    <TableColumn fx:id="colClient" text="CLIENT" prefWidth="120" minWidth="100" sortable="false"/>
                     <TableColumn fx:id="colEmission" text="&#201;MISSION" prefWidth="92" minWidth="92" sortable="false"/>
-                    <TableColumn fx:id="colTtc" text="MONTANT TTC" prefWidth="128" minWidth="128" sortable="false"/>
-                    <TableColumn fx:id="colStatut" text="STATUT" prefWidth="108" minWidth="108" sortable="false"/>
-                    <TableColumn fx:id="colAction" text="ACTION" prefWidth="80" minWidth="80" sortable="false"/>
+                    <TableColumn fx:id="colTtc" text="MONTANT TTC" prefWidth="116" minWidth="114" sortable="false"/>
+                    <TableColumn fx:id="colStatut" text="STATUT" prefWidth="102" minWidth="100" sortable="false"/>
+                    <TableColumn fx:id="colAction" text="ACTION" prefWidth="80" minWidth="78" sortable="false"/>
                 </columns>
             </TableView>
         </VBox>
@@ -202,7 +200,7 @@
                     <Label fx:id="sousTitreStatuts" text="Répartition du portefeuille" styleClass="panel-sub"/>
                 </VBox>
             </HBox>
-            <PieChart fx:id="graphiqueStatuts" styleClass="dashboard-chart" prefHeight="280" animated="false"/>
+            <PieChart fx:id="graphiqueStatuts" styleClass="dashboard-chart" prefHeight="280" animated="false" labelsVisible="false"/>
         </VBox>
     </GridPane>
 </VBox>

@@ -33,6 +33,7 @@ import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import ma.translogix.AppContext;
 import ma.translogix.controller.common.Dialogues;
+import ma.translogix.controller.common.TableVide;
 import ma.translogix.controller.common.IconesAction;
 import ma.translogix.controller.common.IconesAction.Icone;
 import ma.translogix.controller.common.ExportRapport;
@@ -100,11 +101,11 @@ public class FacturesController {
         colEmission.setCellFactory(col -> ComptableUi.texte("cell-normal"));
         colEcheance.setCellValueFactory(c -> new SimpleStringProperty(Formats.date(c.getValue().getDateEcheance())));
         colEcheance.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colHt.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getMontantHT())));
+        colHt.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getMontantHT())));
         colHt.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colTva.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getMontantTva())));
+        colTva.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getMontantTva())));
         colTva.setCellFactory(col -> ComptableUi.texte("cell-normal"));
-        colTtc.setCellValueFactory(c -> new SimpleStringProperty(Formats.mad(c.getValue().getMontantTtc())));
+        colTtc.setCellValueFactory(c -> new SimpleStringProperty(Formats.montant(c.getValue().getMontantTtc())));
         colTtc.setCellFactory(col -> ComptableUi.texte("cell-strong"));
         colStatut.setCellValueFactory(c -> new SimpleStringProperty(factures.libelleStatut(c.getValue())));
         colStatut.setCellFactory(col -> ComptableUi.badge(ComptableUi::classeStatut));
@@ -145,6 +146,8 @@ public class FacturesController {
         SortedList<Facture> tries = new SortedList<>(filtres);
         tries.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(tries);
+        TableVide.installer(table, donnees, "Aucune facture émise pour l'instant.",
+                "Aucune facture ne correspond à la recherche.");
 
         preparerFiltres();
         Long clientDemande = clientFiltreDemande;
