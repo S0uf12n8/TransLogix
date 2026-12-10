@@ -51,7 +51,7 @@ public class MissionsController {
         TableUtil.node(colStatus, r -> Ui.pill(r.statusLabel, r.statusCls));
         TableUtil.node(colAction, this::actionButtons);
         table.setItems(filtered);
-        TableUtil.fit(table, filtered, 0);
+        TableUtil.fit(table, filtered, 64); // room for the "no mission" line
         searchField.textProperty().addListener((o, a, q) -> {
             String query = q.trim().toLowerCase(Locale.FRENCH);
             filtered.setPredicate(r -> r.searchText().toLowerCase(Locale.FRENCH).contains(query));
@@ -80,7 +80,7 @@ public class MissionsController {
                 action1Orange = true;
                 action1Toast = "Ordre confirmé : " + ref;
             } else if (statut == StatutMission.EN_COURS) {
-                action1 = "Livrée";
+                action1 = "Livrer";
                 action1Toast = "Mission déclarée livrée : " + ref;
             }
             lignes.add(new MissionRow(ref, m.getVilleDepart(), m.getVilleArrivee(), ctx.clientName(m),
@@ -93,13 +93,13 @@ public class MissionsController {
     }
 
     private HBox actionButtons(MissionRow r) {
-        String cls = "Livrée".equals(r.action1Label) ? "link-green"
+        String cls = "Livrer".equals(r.action1Label) ? "link-green"
                 : (r.action1Orange ? "link-orange" : "link-slate");
         Button a = link(r.action1Label, cls);
         a.setDisable("—".equals(r.action1Label));
         a.setOnAction(e -> {
             if ("Confirmer".equals(r.action1Label)) demarrerMission(r);
-            else if ("Livrée".equals(r.action1Label)) livrerMission(r);
+            else if ("Livrer".equals(r.action1Label)) livrerMission(r);
         });
         HBox box = new HBox(12, a);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -113,7 +113,7 @@ public class MissionsController {
             demarrer.setDisable(!"Confirmer".equals(r.action1Label));
             demarrer.setOnAction(e -> demarrerMission(r));
             MenuItem livrer = new MenuItem("Déclarer livrée…");
-            livrer.setDisable(!"Livrée".equals(r.action1Label));
+            livrer.setDisable(!"Livrer".equals(r.action1Label));
             livrer.setOnAction(e -> livrerMission(r));
             return List.of(demarrer, livrer, new SeparatorMenuItem(),
                     TableMenu.copier("Copier la référence", r.ref));
@@ -164,10 +164,11 @@ public class MissionsController {
         };
     }
 
+    /** Same colours as the other spaces: planned blue, in progress amber, done green. */
     private static String statutClass(StatutMission statut) {
         return switch (statut) {
-            case PLANIFIEE -> "amber";
-            case EN_COURS -> "blue";
+            case PLANIFIEE -> "blue";
+            case EN_COURS -> "amber";
             case LIVREE, FACTUREE -> "green";
             case ANNULEE -> "gray";
         };
@@ -197,6 +198,7 @@ public class MissionsController {
     static HBox route(String from, String to) {
         Label arrow = new Label("\uf061");
         arrow.getStyleClass().addAll("fa", "cell-arrow");
+        arrow.setMinWidth(Label.USE_PREF_SIZE);
         Label f = new Label(from), t = new Label(to);
         f.setMinWidth(Label.USE_PREF_SIZE);
         t.setMinWidth(Label.USE_PREF_SIZE);

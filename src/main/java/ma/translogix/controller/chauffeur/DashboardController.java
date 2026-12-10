@@ -9,6 +9,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import ma.translogix.AppContext;
+import ma.translogix.controller.common.CouleursGraphique;
 import ma.translogix.controller.common.GraphiqueInteractif;
 import ma.translogix.model.Employe;
 import ma.translogix.model.Mission;
@@ -47,7 +48,7 @@ public class DashboardController {
         MissionData active = ctx.missionData.get(ctx.selectedMissionRef);
         bannerSubLabel.setText(active == null ? "—"
                 : "Camion " + nvl(active.vehicle) + " · " + nvl(active.from) + " → " + nvl(active.to));
-        activeOrderLabel.setText("Ordre Actif · " + (active == null ? "—" : nvl(active.ref)));
+        activeOrderLabel.setText("Ordre actif · " + (active == null ? "—" : nvl(active.ref)));
         bannerFrom.setText(active == null ? "—" : nvl(active.from));
         bannerTo.setText(active == null ? "—" : nvl(active.to));
         bannerClient.setText(active == null ? "—"
@@ -102,14 +103,15 @@ public class DashboardController {
     @FXML private void updateMissionProgress() {
         EspaceChauffeurUi ctx = EspaceChauffeurUi.get();
         MissionData active = ctx.missionData.get(ctx.selectedMissionRef);
-        // Le point GPS ne modifie pas le statut métier : on réaffiche la progression réelle.
+        // No GPS position is recorded: the button only re-reads the real progress of the mission.
         int totalSteps = EspaceChauffeurUi.STEP_LABELS.length;
         double progression = active == null ? 0
                 : Math.min(1.0, Math.max(0.0, (double) active.done / totalSteps));
+        long pourcent = Math.round(progression * 100);
         tripProgressBar.setProgress(progression);
-        tripProgressLabel.setText(Math.round(progression * 100) + "% effectué");
-        ctx.toast("Point GPS mis à jour : position enregistrée sur la mission "
-                + (active == null ? "—" : nvl(active.ref)) + ".");
+        tripProgressLabel.setText(pourcent + "% effectué");
+        ctx.toast("Progression actualisée pour la mission " + (active == null ? "—" : nvl(active.ref))
+                + " : " + pourcent + " % effectué.");
     }
     @FXML private void openExpense() { EspaceChauffeurUi.get().openExpenseModal(); }
     @FXML private void onPause() { EspaceChauffeurUi.get().toast("Début de pause obligatoire enregistré sur le tachygraphe."); }
@@ -135,7 +137,9 @@ public class DashboardController {
             // Toutes les tranches renvoient vers la liste des missions conservée.
             GraphiqueInteractif.cliquable(tranche.nodeProperty(), detail,
                     "Clic : voir mes missions", () -> Navigator.ouvrir("chauffeur/missions.fxml"));
+            CouleursGraphique.colorer(tranche.nodeProperty(), CouleursGraphique.mission(entree.getKey()));
         }
+        CouleursGraphique.legende(graphiqueStatuts);
         statutsVides.setVisible(total == 0);
         statutsVides.setManaged(total == 0);
     }

@@ -15,7 +15,7 @@
                   <Label styleClass="section-sub" text="Informations personnelles du chauffeur." />
                </children>
             </VBox>
-            <Button mnemonicParsing="false" onAction="#requestAttestation" styleClass="btn-secondary" text="Demander Attestation RH">
+            <Button mnemonicParsing="false" onAction="#requestAttestation" styleClass="btn-secondary" text="Demander une attestation RH">
                <graphic>
                   <Label styleClass="fa, fs-12" text="&#xf56c;" />
                </graphic>

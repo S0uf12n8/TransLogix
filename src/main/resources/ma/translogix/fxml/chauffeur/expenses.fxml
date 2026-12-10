@@ -13,7 +13,7 @@
                   <Label styleClass="section-sub" text="Transmettez vos tickets de péage autoroutier, frais de gazole et dépenses d'urgence." />
                </children>
             </VBox>
-            <Button accessibleText="Saisir un nouveau reçu" mnemonicParsing="false" onAction="#newReceipt" styleClass="btn-primary" text="Nouveau Reçu">
+            <Button accessibleText="Saisir un nouveau reçu" mnemonicParsing="false" onAction="#newReceipt" styleClass="btn-primary" text="Nouveau reçu">
                <graphic>
                   <Label styleClass="fa, fs-12" text="&#x2b;" />
                </graphic>
@@ -32,19 +32,19 @@
          <children>
             <VBox styleClass="panel, p-4">
                <children>
-                  <Label styleClass="fs-12, c-s500" text="Reçus Validés (Ce mois)" />
+                  <Label styleClass="fs-12, c-s500" text="Reçus validés (ce mois)" />
                   <Label fx:id="validatedAmount" styleClass="fs-24, fw-b, c-e600, pt-2" text="0 MAD" />
                </children>
             </VBox>
             <VBox styleClass="panel, p-4" GridPane.columnIndex="1">
                <children>
-                  <Label styleClass="fs-12, c-s500" text="En Attente Validation" />
+                  <Label styleClass="fs-12, c-s500" text="En attente de validation" />
                   <Label fx:id="driverPendingAmount" styleClass="fs-24, fw-b, c-a600, pt-2" text="0 MAD" />
                </children>
             </VBox>
             <VBox styleClass="panel, p-4" GridPane.columnIndex="2">
                <children>
-                  <Label styleClass="fs-12, c-s500" text="Consommation Moyenne" />
+                  <Label styleClass="fs-12, c-s500" text="Consommation moyenne" />
                   <Label fx:id="fuelConsumption" styleClass="fs-24, fw-b, c-s900, pt-2" text="—" />
                </children>
             </VBox>
@@ -56,7 +56,7 @@
                <children>
                   <VBox HBox.hgrow="ALWAYS">
                      <children>
-                        <Label styleClass="h3" text="Historique de vos Justificatifs" />
+                        <Label styleClass="h3" text="Historique de vos justificatifs" />
                         <Label styleClass="h3-sub" text="Suivez la validation par le comptable." />
                      </children>
                   </VBox>
@@ -77,7 +77,7 @@
                   <TableColumn fx:id="colStatus" prefWidth="165.0" sortable="false" text="STATUT COMPTABLE" />
                </columns>
                <placeholder>
-                  <Label text="Aucun reçu correspondant à votre recherche." />
+                  <Label fx:id="emptyState" text="Aucun reçu ne correspond à votre recherche." />
                </placeholder>
             </TableView>
          </children>

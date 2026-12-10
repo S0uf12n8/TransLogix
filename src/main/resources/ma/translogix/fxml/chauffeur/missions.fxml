@@ -13,7 +13,7 @@
                   <Label styleClass="section-sub" text="Consultez vos ordres planifiés, en cours et l'historique des livraisons." />
                </children>
             </VBox>
-            <Button accessibleText="Synchroniser les ordres de transport" mnemonicParsing="false" onAction="#syncOrders" styleClass="btn-secondary" text="Synchroniser Ordres">
+            <Button accessibleText="Synchroniser les ordres de transport" mnemonicParsing="false" onAction="#syncOrders" styleClass="btn-secondary" text="Synchroniser les ordres">
                <graphic>
                   <Label styleClass="fa, fs-12" text="&#xf2f9;" />
                </graphic>
@@ -29,7 +29,7 @@
                <children>
                   <VBox HBox.hgrow="ALWAYS">
                      <children>
-                        <Label styleClass="h3" text="Liste des Missions Assignées" />
+                        <Label styleClass="h3" text="Liste des missions assignées" />
                         <Label styleClass="h3-sub" text="Recherchez par N° d'ordre, ville ou client." />
                      </children>
                   </VBox>
@@ -41,15 +41,17 @@
                </children>
             </HBox>
             <TableView fx:id="table" styleClass="tbl">
+               <!-- TableUtil.fit shares the table width in these proportions. They add up to 944 px, the room
+                    a 1280 px window leaves: the reference and the route are never cut. -->
                <columns>
-                  <TableColumn fx:id="colRef" prefWidth="95.0" sortable="false" text="RÉF. ORDRE" />
-                  <TableColumn fx:id="colRoute" prefWidth="178.0" sortable="false" text="ITINÉRAIRE" />
-                  <TableColumn fx:id="colClient" prefWidth="132.0" sortable="false" text="CLIENT" />
-                  <TableColumn fx:id="colCargo" prefWidth="132.0" sortable="false" text="CARGAISON" />
-                  <TableColumn fx:id="colDate" prefWidth="142.0" sortable="false" text="DATE / HORAIRES" />
-                  <TableColumn fx:id="colCmr" prefWidth="175.0" sortable="false" text="LETTRE DE VOITURE (CMR)" />
-                  <TableColumn fx:id="colStatus" prefWidth="110.0" sortable="false" text="STATUT" />
-                  <TableColumn fx:id="colAction" prefWidth="164.0" sortable="false" text="ACTION" />
+                  <TableColumn fx:id="colRef" prefWidth="100.0" sortable="false" text="RÉF. ORDRE" />
+                  <TableColumn fx:id="colRoute" prefWidth="176.0" sortable="false" text="ITINÉRAIRE" />
+                  <TableColumn fx:id="colClient" prefWidth="118.0" sortable="false" text="CLIENT" />
+                  <TableColumn fx:id="colCargo" prefWidth="115.0" sortable="false" text="CARGAISON" />
+                  <TableColumn fx:id="colDate" prefWidth="118.0" sortable="false" text="DATE / HORAIRES" />
+                  <TableColumn fx:id="colCmr" prefWidth="125.0" sortable="false" text="CMR" />
+                  <TableColumn fx:id="colStatus" prefWidth="100.0" sortable="false" text="STATUT" />
+                  <TableColumn fx:id="colAction" prefWidth="92.0" sortable="false" text="ACTION" />
                </columns>
                <placeholder>
                   <Label fx:id="emptyState" text="Aucune mission assignée pour ce filtre." />
