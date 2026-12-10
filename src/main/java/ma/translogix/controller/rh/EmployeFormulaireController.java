@@ -32,7 +32,7 @@ public class EmployeFormulaireController implements RhUi.Formulaire {
 
     @FXML
     private void initialize() {
-        champPoste.getItems().setAll(Poste.values());
+        champPoste.getItems().setAll(Poste.DISPONIBLES);
         champContrat.getItems().setAll(TypeContrat.values());
         RhUi.formatDate(champEmbauche);
     }

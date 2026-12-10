@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS employes (
     CONSTRAINT uk_employes_matricule UNIQUE (matricule),
     CONSTRAINT uk_employes_cin UNIQUE (cin),
     CONSTRAINT uk_employes_utilisateur_id UNIQUE (utilisateur_id),
-    CONSTRAINT ck_employes_poste CHECK (poste IN ('CHAUFFEUR', 'AGENT_DEPOT', 'MECANICIEN', 'ADMINISTRATIF')),
+    CONSTRAINT ck_employes_poste CHECK (poste IN ('CHAUFFEUR', 'ADMIN', 'COMPTABLE', 'DISPATCHER',
+                                                 'AGENT_DEPOT', 'MECANICIEN', 'ADMINISTRATIF')),
     CONSTRAINT ck_employes_type_contrat CHECK (type_contrat IN ('CDI', 'CDD', 'ESSAI')),
     -- findByPoste and the post/active filters of the RH screen.
     INDEX idx_employes_poste (poste),

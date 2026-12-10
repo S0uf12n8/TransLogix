@@ -31,11 +31,11 @@ public class EmployeService {
     }
 
     /** Head-count figures for the RH dashboard and the staff page (active employees only, except "chauffeurs"). */
-    public record Effectifs(int actifs, int chauffeursActifs, int chauffeurs, int administratifEtDepot,
+    public record Effectifs(int actifs, int chauffeursActifs, int chauffeurs, int nonChauffeurs,
                             int cdi, int cdd, int essai, int recrutementsDuMois) {
     }
 
-    /** One slice of the head-count pie chart, in {@link Poste} order. */
+    /** One slice of the head-count pie chart, in {@link Poste#DISPONIBLES} order (plus any legacy post still used). */
     public record Part(String libelle, long nombre) {
     }
 
@@ -148,10 +148,13 @@ public class EmployeService {
                 (int) actifs.stream().filter(e -> YearMonth.from(e.getDateEmbauche()).equals(moisCourant)).count());
     }
 
-    /** Active employees per post, in enum order, with zero for posts that have nobody. */
+    /** Active employees per available post, in {@link Poste#DISPONIBLES} order. A legacy post (still stored on
+     *  employees saved before the job list changed) is added only when it has active employees. */
     public List<Part> employesParPoste() {
         List<Employe> actifs = dao.findAll().stream().filter(Employe::isActif).toList();
         return Arrays.stream(Poste.values())
+                .filter(poste -> Poste.DISPONIBLES.contains(poste)
+                        || actifs.stream().anyMatch(e -> e.getPoste() == poste))
                 .map(poste -> new Part(poste.getLibelle(),
                         actifs.stream().filter(e -> e.getPoste() == poste).count()))
                 .toList();

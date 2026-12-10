@@ -119,7 +119,7 @@ public class EmployesController {
     /** The two filters: "Tous" is the null value; any change refreshes the table through the service. */
     private void filtrer() {
         filtrePoste.getItems().add(null);
-        filtrePoste.getItems().addAll(Poste.values());
+        filtrePoste.getItems().addAll(Poste.DISPONIBLES);
         filtrePoste.setConverter(new StringConverter<>() {
             @Override
             public String toString(Poste poste) {
@@ -206,7 +206,7 @@ public class EmployesController {
         table.refresh(); // the licence column is read from another service
         EmployeService.Effectifs e = service.effectifs();
         valeurChauffeurs.setText(String.valueOf(e.chauffeursActifs()));
-        valeurAdministratif.setText(String.valueOf(e.administratifEtDepot()));
+        valeurAdministratif.setText(String.valueOf(e.nonChauffeurs()));
         valeurContrats.setText(e.cdi() + " CDI / " + e.cdd() + " CDD" + (e.essai() > 0 ? " / " + e.essai() + " essai" : ""));
     }
 

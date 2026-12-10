@@ -74,7 +74,7 @@ class EmployeServiceTest {
     void unCinEnDoubleEstRefuseMemeAvecUneAutreCasse() {
         creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         ValidationException e = assertThrows(ValidationException.class,
-                () -> creer("Beta", " test-0001 ", Poste.MECANICIEN, LocalDate.of(2022, 1, 1)));
+                () -> creer("Beta", " test-0001 ", Poste.COMPTABLE, LocalDate.of(2022, 1, 1)));
         assertEquals("Ce CIN est déjà enregistré pour un autre employé.", e.getMessage());
     }
 
@@ -84,9 +84,9 @@ class EmployeServiceTest {
         creer("Beta", "TEST-0002", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         assertThrows(ValidationException.class, () -> service.modifier(a.getId(), "Alpha", "Test", "TEST-0002",
                 null, Poste.CHAUFFEUR, TypeContrat.CDI, LocalDate.of(2021, 1, 1)));
-        service.modifier(a.getId(), "Alpha", "Nouveau", "TEST-0001", null, Poste.MECANICIEN, TypeContrat.CDD,
+        service.modifier(a.getId(), "Alpha", "Nouveau", "TEST-0001", null, Poste.COMPTABLE, TypeContrat.CDD,
                 LocalDate.of(2021, 1, 1));
-        assertEquals(Poste.MECANICIEN, service.trouver(a.getId()).getPoste());
+        assertEquals(Poste.COMPTABLE, service.trouver(a.getId()).getPoste());
         assertEquals("Nouveau", service.trouver(a.getId()).getPrenom());
     }
 
@@ -94,7 +94,7 @@ class EmployeServiceTest {
     void leMatriculeEstGenereParAnneeDEmbauche() {
         Employe a = creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 3, 15));
         Employe b = creer("Beta", "TEST-0002", Poste.CHAUFFEUR, LocalDate.of(2021, 9, 1));
-        Employe c = creer("Gamma", "TEST-0003", Poste.ADMINISTRATIF, LocalDate.of(2023, 2, 1));
+        Employe c = creer("Gamma", "TEST-0003", Poste.ADMIN, LocalDate.of(2023, 2, 1));
         assertEquals("MAT-2021-01", a.getMatricule());
         assertEquals("MAT-2021-02", b.getMatricule());
         assertEquals("MAT-2023-01", c.getMatricule());
@@ -128,17 +128,17 @@ class EmployeServiceTest {
     @Test
     void findByPosteFiltreParPoste() {
         creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("Beta", "TEST-0002", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.COMPTABLE, LocalDate.of(2021, 1, 1));
         creer("Gamma", "TEST-0003", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         assertEquals(List.of("Alpha", "Gamma"), dao.findByPoste(Poste.CHAUFFEUR).stream().map(Employe::getNom).toList());
-        assertEquals(1, service.listerParPoste(Poste.MECANICIEN).size());
-        assertTrue(dao.findByPoste(Poste.AGENT_DEPOT).isEmpty());
+        assertEquals(1, service.listerParPoste(Poste.COMPTABLE).size());
+        assertTrue(dao.findByPoste(Poste.DISPATCHER).isEmpty());
     }
 
     @Test
     void listerChauffeursNeRendQueLesChauffeursActifsTriesParNom() {
         creer("Zed", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("Beta", "TEST-0002", Poste.ADMINISTRATIF, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.ADMIN, LocalDate.of(2021, 1, 1));
         creer("Alpha", "TEST-0003", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         Employe inactif = creer("Mid", "TEST-0004", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         service.desactiver(inactif.getId());
@@ -159,7 +159,7 @@ class EmployeServiceTest {
     void effectifsComptentLesActifs() {
         creer("A", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         creer("B", "TEST-0002", Poste.CHAUFFEUR, AUJOURDHUI.withDayOfMonth(2));
-        service.creer("C", "Test", "TEST-0003", null, Poste.ADMINISTRATIF, TypeContrat.CDD, LocalDate.of(2023, 1, 1));
+        service.creer("C", "Test", "TEST-0003", null, Poste.ADMIN, TypeContrat.CDD, LocalDate.of(2023, 1, 1));
         Employe d = creer("D", "TEST-0004", Poste.CHAUFFEUR, LocalDate.of(2020, 1, 1));
         service.desactiver(d.getId());
 
@@ -167,7 +167,7 @@ class EmployeServiceTest {
         assertEquals(3, e.actifs());
         assertEquals(2, e.chauffeursActifs());
         assertEquals(3, e.chauffeurs());
-        assertEquals(1, e.administratifEtDepot());
+        assertEquals(1, e.nonChauffeurs());
         assertEquals(2, e.cdi());
         assertEquals(1, e.cdd());
         assertEquals(0, e.essai());
@@ -178,25 +178,25 @@ class EmployeServiceTest {
     void employesParPosteCompteLesActifsDansLordreDesPostes() {
         creer("A", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         creer("B", "TEST-0002", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("C", "TEST-0003", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
-        creer("D", "TEST-0004", Poste.ADMINISTRATIF, LocalDate.of(2021, 1, 1));
+        creer("C", "TEST-0003", Poste.COMPTABLE, LocalDate.of(2021, 1, 1));
+        creer("D", "TEST-0004", Poste.ADMIN, LocalDate.of(2021, 1, 1));
         Employe inactif = creer("E", "TEST-0005", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         service.desactiver(inactif.getId());
 
         assertEquals(List.of(
                 new EmployeService.Part("Chauffeur", 2),
-                new EmployeService.Part("Agent de dépôt", 0),
-                new EmployeService.Part("Mécanicien", 1),
-                new EmployeService.Part("Administratif", 1)), service.employesParPoste());
+                new EmployeService.Part("Admin", 1),
+                new EmployeService.Part("Comptable", 1),
+                new EmployeService.Part("Dispatcher", 0)), service.employesParPoste());
     }
 
     @Test
     void employesParPosteGardeLesQuatrePostesSansDonnees() {
         assertEquals(List.of(
                 new EmployeService.Part("Chauffeur", 0),
-                new EmployeService.Part("Agent de dépôt", 0),
-                new EmployeService.Part("Mécanicien", 0),
-                new EmployeService.Part("Administratif", 0)), service.employesParPoste());
+                new EmployeService.Part("Admin", 0),
+                new EmployeService.Part("Comptable", 0),
+                new EmployeService.Part("Dispatcher", 0)), service.employesParPoste());
     }
 
     @Test
@@ -204,9 +204,9 @@ class EmployeServiceTest {
         Employe a = creer("A", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         assertEquals(List.of(1L, 0L, 0L, 0L), nombres(service.employesParPoste()));
 
-        service.modifier(a.getId(), "A", "Test", "TEST-0001", null, Poste.AGENT_DEPOT, TypeContrat.CDI,
+        service.modifier(a.getId(), "A", "Test", "TEST-0001", null, Poste.COMPTABLE, TypeContrat.CDI,
                 LocalDate.of(2021, 1, 1));
-        assertEquals(List.of(0L, 1L, 0L, 0L), nombres(service.employesParPoste()));
+        assertEquals(List.of(0L, 0L, 1L, 0L), nombres(service.employesParPoste()));
 
         service.desactiver(a.getId());
         assertEquals(List.of(0L, 0L, 0L, 0L), nombres(service.employesParPoste()));
@@ -215,7 +215,7 @@ class EmployeServiceTest {
     @Test
     void rechercherFiltreParTexteSurNomCinOuMatricule() {
         Employe alpha = creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("Beta", "TEST-0002", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.COMPTABLE, LocalDate.of(2021, 1, 1));
 
         assertEquals(List.of("Alpha"), noms(service.rechercher("alph", null, null)));
         assertEquals(List.of("Alpha"), noms(service.rechercher("TEST-0001", null, null)));
@@ -226,18 +226,18 @@ class EmployeServiceTest {
     @Test
     void rechercherFiltreParPoste() {
         creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("Beta", "TEST-0002", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+        creer("Beta", "TEST-0002", Poste.COMPTABLE, LocalDate.of(2021, 1, 1));
 
         assertEquals(List.of("Alpha"), noms(service.rechercher(null, Poste.CHAUFFEUR, null)));
-        assertEquals(List.of("Beta"), noms(service.rechercher(null, Poste.MECANICIEN, null)));
-        assertTrue(service.rechercher(null, Poste.AGENT_DEPOT, null).isEmpty());
+        assertEquals(List.of("Beta"), noms(service.rechercher(null, Poste.COMPTABLE, null)));
+        assertTrue(service.rechercher(null, Poste.DISPATCHER, null).isEmpty());
     }
 
     @Test
     void rechercherCombineTextePosteEtStatut() {
         creer("Alpha", "TEST-0001", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
         Employe beta = creer("Beta", "TEST-0002", Poste.CHAUFFEUR, LocalDate.of(2021, 1, 1));
-        creer("Gamma", "TEST-0003", Poste.MECANICIEN, LocalDate.of(2021, 1, 1));
+        creer("Gamma", "TEST-0003", Poste.COMPTABLE, LocalDate.of(2021, 1, 1));
         service.desactiver(beta.getId());
 
         assertEquals(List.of("Alpha"), noms(service.rechercher("a", Poste.CHAUFFEUR, true)));
