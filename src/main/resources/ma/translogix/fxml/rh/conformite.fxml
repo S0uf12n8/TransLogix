@@ -28,8 +28,11 @@
     </HBox>
 
     <HBox fx:id="banniere" styleClass="banner-red" alignment="CENTER_LEFT" spacing="16">
-        <StackPane fx:id="banniereIcone" styleClass="banner-icon-red">
-            <SVGPath content="M12 2L1 21h22z M11 9v6h2V9z M11 17v2h2v-2z" styleClass="banner-svg"/>
+        <StackPane fx:id="banniereIcone" styleClass="banner-icon-red" alignment="CENTER">
+            <!-- Shield alert: solid shield with the exclamation cut out (fill rule EVEN_ODD). -->
+            <SVGPath fillRule="EVEN_ODD"
+                     content="M12 1.6 L20.6 4.8 V11.4 C20.6 16.5 17.05 20.65 12 22.4 C6.95 20.65 3.4 16.5 3.4 11.4 V4.8 Z M11.1 7.3 H12.9 V14 H11.1 Z M12 15.9 C12.6 15.9 13 16.35 13 16.85 C13 17.35 12.6 17.8 12 17.8 C11.4 17.8 11 17.35 11 16.85 C11 16.35 11.4 15.9 12 15.9 Z"
+                     styleClass="banner-svg"/>
         </StackPane>
         <VBox spacing="3">
             <Label text="Alerte &#201;ch&#233;ances Permis &amp; Visites M&#233;dicales" styleClass="alert-title"/>
