@@ -91,6 +91,16 @@ class NavigationMenuTest {
                 NavigationMenu.entreePour(Role.RH, "rh/conformite.fxml").orElseThrow().libelle());
     }
 
+    /** Pages that read saved data (MySQL or memory) carry no "demo" label; simulations keep it. */
+    @Test
+    void seulesLesSimulationsSontMarqueesDemo() {
+        assertFalse(NavigationMenu.entreePour(Role.DISPATCHER, "dispatcher/incidents.fxml").orElseThrow().demo());
+        assertFalse(NavigationMenu.entreePour(Role.DISPATCHER, "dispatcher/carburant.fxml").orElseThrow().demo());
+        assertFalse(NavigationMenu.entreePour(Role.CHAUFFEUR, "chauffeur/expenses.fxml").orElseThrow().demo());
+        assertTrue(NavigationMenu.entreePour(Role.CHAUFFEUR, "chauffeur/pod.fxml").orElseThrow().demo());
+        assertTrue(NavigationMenu.entreePour(Role.CHAUFFEUR, "chauffeur/inspection.fxml").orElseThrow().demo());
+    }
+
     @Test
     void formeCourteDEntreeResteDisponible() {
         NavigationMenu.Entree e = new NavigationMenu.Entree("Missions", "dispatcher/missions.fxml");
@@ -142,9 +152,10 @@ class NavigationMenuTest {
         assertNotNull(getClass().getResource(NavigationMenu.RACINE + "dispatcher/vehicule-dialog.fxml"));
     }
 
+    /** Every dispatcher page reads saved missions, vehicles, incidents and fuel vouchers. */
     @Test
-    void seulesLesPagesDispatcherDeLIteration3SontEnDemo() {
-        assertEquals(List.of("dispatcher/incidents.fxml", "dispatcher/carburant.fxml"),
+    void aucunePageDispatcherNEstEnDemo() {
+        assertEquals(List.of(),
                 NavigationMenu.pour(Role.DISPATCHER).stream().filter(NavigationMenu.Entree::demo)
                         .map(NavigationMenu.Entree::fxml).toList());
     }

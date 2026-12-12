@@ -49,10 +49,13 @@ class ConnexionBaseTest {
                 "bons_carburant", "incidents", "paies");
         List<String> instructions = BaseDeTest.instructions();
 
-        assertEquals(tables.size(), instructions.size());
         for (int i = 0; i < tables.size(); i++) {
             assertTrue(instructions.get(i).startsWith("CREATE TABLE IF NOT EXISTS " + tables.get(i) + " ("),
                     instructions.get(i).lines().findFirst().orElse(""));
+        }
+        // After the tables, only upgrades of older databases (ALTER TABLE), never a new table.
+        for (String suite : instructions.subList(tables.size(), instructions.size())) {
+            assertTrue(suite.startsWith("ALTER TABLE "), suite.lines().findFirst().orElse(""));
         }
         assertTrue(instructions.stream().noneMatch(s -> s.contains("--")));
     }

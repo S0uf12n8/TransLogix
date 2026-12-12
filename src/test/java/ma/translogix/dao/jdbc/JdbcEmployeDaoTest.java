@@ -60,6 +60,19 @@ class JdbcEmployeDaoTest extends EmployeDaoContrat {
         assertEquals(1, dao.findAll().size());
     }
 
+    /** A database created before the RH titles existed (old rule) accepts them once the app has started. */
+    @Test
+    void uneBaseCreeeAvantLesPostesRhLesAccepteApresLeDemarrage() {
+        BaseDeTest.executer("ALTER TABLE employes DROP CHECK ck_employes_poste");
+        BaseDeTest.executer("ALTER TABLE employes ADD CONSTRAINT ck_employes_poste CHECK (poste IN "
+                + "('CHAUFFEUR', 'AGENT_DEPOT', 'MECANICIEN', 'ADMINISTRATIF'))");
+
+        SchemaBase.appliquer(BaseDeTest.connexion()); // what Persistance does at every start
+
+        Employe cree = dao.save(employe("MAT-TEST-JDBC-008", "AncienneBaseFictif", "ZZ-JDBC-008", Poste.COMPTABLE));
+        assertEquals(Poste.COMPTABLE, dao.findById(cree.getId()).orElseThrow().getPoste());
+    }
+
     @Test
     void employeAvecDocumentsNePeutPasEtreSupprime() {
         Employe employe = dao.save(employe("MAT-TEST-JDBC-007", "ParentFictif", "ZZ-JDBC-007", Poste.CHAUFFEUR));
