@@ -308,3 +308,11 @@ CREATE TABLE IF NOT EXISTS paies (
     INDEX idx_paies_periode (periode),
     INDEX idx_paies_statut (statut)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- Upgrades of databases created by an older version of this file. CREATE TABLE IF NOT EXISTS leaves an
+-- existing table as it is, so a rule that changed is replaced here (these run after every CREATE).
+-- Job titles: the four RH titles were added to ck_employes_poste. Without this, a database created
+-- before refuses them and the demo seed stops the app at start-up. Keep the list equal to the one above.
+ALTER TABLE employes DROP CHECK ck_employes_poste;
+ALTER TABLE employes ADD CONSTRAINT ck_employes_poste CHECK (poste IN ('CHAUFFEUR', 'ADMIN', 'COMPTABLE',
+    'DISPATCHER', 'AGENT_DEPOT', 'MECANICIEN', 'ADMINISTRATIF'));
