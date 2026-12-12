@@ -145,9 +145,9 @@ public final class NavigationMenu {
                     new Entree("Planning chauffeurs", "dispatcher/planning.fxml", "Ressources & disponibilité",
                             ICONE_CALENDRIER, false),
                     new Entree("Incidents & alertes", "dispatcher/incidents.fxml", "Gestion des aléas",
-                            ICONE_ALERTE, true),
+                            ICONE_ALERTE, false),
                     new Entree("Carburant & bons", "dispatcher/carburant.fxml", "Carburant & péages",
-                            ICONE_CARBURANT, true));
+                            ICONE_CARBURANT, false));
             // Driver menu: only the screens kept after the chauffeur cleanup.
             // Profile is kept as personal information only (no permits/documents section).
             case CHAUFFEUR -> List.of(
@@ -156,7 +156,7 @@ public final class NavigationMenu {
                     new Entree("Mes ordres de transport", "chauffeur/missions.fxml", "Carnet de route",
                             ICONE_CAMION, false),
                     new Entree("Reçus & carburant", "chauffeur/expenses.fxml", "Frais de route & justificatifs",
-                            ICONE_RECU, true),
+                            ICONE_RECU, false),
                     new Entree("Mon profil", "chauffeur/profile.fxml", "Informations personnelles",
                             ICONE_UTILISATEUR, false),
                     new Entree("Preuve de livraison", "chauffeur/pod.fxml", "Livraison",

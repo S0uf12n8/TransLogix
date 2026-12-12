@@ -21,7 +21,7 @@
     <VBox spacing="6">
         <Label text="S&#201;CURIT&#201; &amp; TRA&#199;ABILIT&#201;" styleClass="eyebrow"/>
         <Label text="Journal d'audit" styleClass="section-heading"/>
-        <Label text="Historique des actions effectu&#233;es dans les modules. Journal en m&#233;moire : il repart &#224; z&#233;ro au red&#233;marrage." styleClass="muted"/>
+        <Label text="Historique des actions effectu&#233;es dans les modules." styleClass="muted"/>
     </VBox>
 
     <VBox styleClass="panel">
